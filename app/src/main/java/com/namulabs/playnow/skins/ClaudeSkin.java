@@ -163,7 +163,7 @@ public class ClaudeSkin extends Skin {
 
     private void focusList() { focusIn(list); }
 
-    @Override public void showSection(String id) {
+    @Override protected void applySection(String id) {
         sectionId = id;
         update();
         focusList();

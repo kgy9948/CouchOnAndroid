@@ -113,7 +113,7 @@ public class ChannelSkin extends Skin {
                 : Section.HOME.equals(sectionId) ? R.string.pn_empty_recent : R.string.pn_empty_games);
     }
 
-    @Override public void showSection(String id) {
+    @Override protected void applySection(String id) {
         sectionId = id;
         update();
         focusFirst();

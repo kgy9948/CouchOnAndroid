@@ -117,7 +117,7 @@ public class XmbSkin extends Skin {
         }
     }
 
-    @Override public void showSection(String id) {
+    @Override protected void applySection(String id) {
         sectionId = id;
         update();
         focusFirst();

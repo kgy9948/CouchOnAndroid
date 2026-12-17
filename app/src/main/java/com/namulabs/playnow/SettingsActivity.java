@@ -37,6 +37,10 @@ public class SettingsActivity extends SettingsBase {
         choice(R.string.pn_set_lang, new String[]{getString(R.string.pn_lang_system), "한국어", "English"},
                 new String[]{"system", "ko", "en"}, prefs::lang, v -> { prefs.lang(v); recreate(); });
         toggle(R.string.pn_set_clock24, prefs::clock24, prefs::clock24);
+        choice(R.string.pn_set_motion,
+                new String[]{getString(R.string.pn_motion_playnow), getString(R.string.pn_motion_big), getString(R.string.pn_motion_console), getString(R.string.pn_motion_off)},
+                new String[]{"playnow", "bigscreen", "console", "off"}, prefs::motion,
+                v -> { prefs.motion(v); com.namulabs.playnow.ui.Motion.init(this, v); });
 
         header(R.string.pn_set_home);
         choice(R.string.pn_set_home_mode, new String[]{getString(R.string.pn_home_deck), getString(R.string.pn_home_vita), getString(R.string.pn_home_off)},

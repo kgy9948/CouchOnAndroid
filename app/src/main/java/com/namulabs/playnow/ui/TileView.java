@@ -49,6 +49,12 @@ public class TileView extends View {
     private final Path clip = new Path();
     private final float dp;
     private final int labelH;
+    private android.animation.ValueAnimator pulse;
+    private float ringAlpha = 1f;
+
+    @Override public boolean performClick() { Motion.press(this); return super.performClick(); }
+
+    @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); if (pulse != null) { pulse.cancel(); pulse = null; } }
 
     public TileView(Context c, Palette pal, Style style) {
         super(c);
@@ -68,8 +74,17 @@ public class TileView extends View {
         small.setTypeface(pal.title);
         labelH = style.label == Label.BELOW ? Math.round(style.textSize * 2.2f) : 0;
         setOnFocusChangeListener((v, has) -> {
-            animate().scaleX(has ? style.focusScale : 1f).scaleY(has ? style.focusScale : 1f).setDuration(120).start();
-            setZ(has ? 8 * dp : 0);
+            boolean pulseRing = Motion.focus(this, has, style.focusScale, dp);
+            if (pulse != null) { pulse.cancel(); pulse = null; }
+            ringAlpha = 1f;
+            if (pulseRing) {
+                pulse = android.animation.ValueAnimator.ofFloat(1f, 0.35f);
+                pulse.setDuration(760);
+                pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                pulse.addUpdateListener(a -> { ringAlpha = (float) a.getAnimatedValue(); invalidate(); });
+                pulse.start();
+            }
             invalidate();
         });
     }
@@ -178,7 +193,7 @@ public class TileView extends View {
         }
         // Focus
         if (isFocused()) {
-            ring.setColor(pal.focus);
+            ring.setColor(Palette.alpha(pal.focus, ringAlpha));
             if (style.glow) ring.setShadowLayer(10 * dp, 0, 0, pal.focus);
             else ring.clearShadowLayer();
             c.drawPath(clip, ring);

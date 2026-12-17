@@ -95,6 +95,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = new Prefs(this);
+        com.namulabs.playnow.ui.Motion.init(this, prefs.motion());
         catalog = new Catalog(this);
         catalog.setListener(this);
         root = new FrameLayout(this);
@@ -119,7 +120,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         if (second != null && second.isTv()) {
             content.addView(remotePanel());
         } else {
-            content.addView(skin.create(content), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            content.addView(skin.build(content), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             if (!Section.HOME.equals(keep)) skin.showSection(keep);
             skin.focusFirst();
         }
@@ -148,6 +149,8 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         catalog.stream.start();
         catalog.reloadRoms();
         catalog.reloadApps();
+        com.namulabs.playnow.ui.Motion.init(this, prefs.motion());
+        com.namulabs.playnow.ui.Motion.returnHome(this, content);
         Updater.autoCheck(this);
         main.removeCallbacks(ticker);
         main.post(ticker);
@@ -393,15 +396,38 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                     if (i == null) return;
                 }
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-                if (safeStart(i)) launched(t, t.pkg);
+                Intent fi = i;
+                playLaunch(t, () -> { if (safeStart(fi)) launched(t, t.pkg); });
                 break;
             }
-            case ROM: openRom(t); break;
+            case ROM:
+                if (prefs.emulatorFor(t.system) != null) playLaunch(t, () -> openRom(t)); else openRom(t);
+                break;
             case PC: openPc(t.pc); break;
-            case STREAM_APP: startStream(t.pc, t.nvApp, t, false); break;
+            case STREAM_APP:
+                if (t.pc != null && t.pc.pairState == PairingManager.PairState.PAIRED && t.pc.state == ComputerDetails.State.ONLINE)
+                    playLaunch(t, () -> startStream(t.pc, t.nvApp, t, false));
+                else startStream(t.pc, t.nvApp, t, false);
+                break;
             case ACTION: action(t.id); break;
             case SETTING: setting(t.id); break;
         }
+    }
+
+    /** Launch animation in the chosen style, then start. The focused tile is the animation's origin. */
+    private void playLaunch(Tile t, Runnable go) {
+        View f = getCurrentFocus();
+        View from = f instanceof com.namulabs.playnow.ui.TileView && ((com.namulabs.playnow.ui.TileView) f).tile() == t ? f : null;
+        openingOwn = false;
+        com.namulabs.playnow.ui.Motion.launch(this, from, t, skin.palette().accent, go);
+    }
+
+    /** Own screens (settings) use PlayNow's transitions instead of the system's. */
+    @Override public void startActivity(Intent intent, Bundle options) {
+        super.startActivity(intent, options);
+        if (intent.getComponent() != null && getPackageName().equals(intent.getComponent().getPackageName())
+                && com.namulabs.playnow.ui.Motion.on() && !com.limelight.Game.class.getName().equals(intent.getComponent().getClassName()))
+            overridePendingTransition(0, 0);
     }
 
     private void launched(Tile t, String pkg) {

@@ -115,7 +115,7 @@ public class CrossSkin extends Skin {
         return 0xFF000000 | (Math.round(ar + (br - ar) * f) << 16) | (Math.round(ag + (bg - ag) * f) << 8) | Math.round(ab + (bb - ab) * f);
     }
 
-    @Override public void showSection(String id) {
+    @Override protected void applySection(String id) {
         sectionId = id;
         focusedTile = null;
         update();

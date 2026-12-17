@@ -138,13 +138,11 @@ public final class QuickMenu {
         if (vita) {
             lp = new FrameLayout.LayoutParams(Math.min(px(560), Math.round(act.getResources().getDisplayMetrics().widthPixels * 0.86f)), ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.gravity = Gravity.CENTER;
-            sv.setScaleX(0.92f); sv.setScaleY(0.92f);
-            sv.animate().scaleX(1f).scaleY(1f).setDuration(160).start();
+            com.namulabs.playnow.ui.Motion.panelIn(sv, false, 0);
         } else {
             lp = new FrameLayout.LayoutParams(px(340), ViewGroup.LayoutParams.MATCH_PARENT);
             lp.gravity = Gravity.END;
-            sv.setTranslationX(px(340));
-            sv.animate().translationX(0).setDuration(160).start();
+            com.namulabs.playnow.ui.Motion.panelIn(sv, true, px(340));
         }
         overlay.addView(sv, lp);
         overlay.setAlpha(0f);

@@ -52,6 +52,10 @@ public final class Prefs {
     public boolean autoConnect() { return sp.getBoolean("auto_connect", true); }
     public void autoConnect(boolean v) { sp.edit().putBoolean("auto_connect", v).apply(); }
 
+    /** Animation style: playnow, bigscreen, console or off (see ui.Motion). */
+    public String motion() { return sp.getString("motion", "playnow"); }
+    public void motion(String v) { sp.edit().putString("motion", v).apply(); }
+
     /** Offer "use this device as a gamepad" for a PC that is already streaming to another device. */
     public boolean padOffer() { return sp.getBoolean("pad_offer", true); }
     public void padOffer(boolean v) { sp.edit().putBoolean("pad_offer", v).apply(); }

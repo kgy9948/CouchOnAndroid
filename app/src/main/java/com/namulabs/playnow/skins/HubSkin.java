@@ -126,7 +126,7 @@ public class HubSkin extends Skin {
         heroSub.setText(t.subtitle == null ? "" : t.subtitle);
     }
 
-    @Override public void showSection(String id) {
+    @Override protected void applySection(String id) {
         sectionId = id;
         update();
         focusFirst();

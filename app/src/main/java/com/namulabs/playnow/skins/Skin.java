@@ -102,8 +102,22 @@ public abstract class Skin implements TileAdapter.Callbacks {
         showSection(secs.get(i).id);
     }
 
-    /** Switch to a section (skins that show one section at a time). */
-    public void showSection(String id) { sectionId = id; update(); }
+    /** Switch to a section, with the chosen transition style. Skins override {@link #applySection}. */
+    public void showSection(String id) {
+        if (id == null || id.equals(sectionId) || root == null) { applySection(id); return; }
+        List<Section> secs = host.catalog().sections();
+        int dir = indexOf(secs, id) >= indexOf(secs, sectionId) ? 1 : -1;
+        sectionId = id;   // so quick repeated LB / RB keep counting from the newest section
+        com.namulabs.playnow.ui.Motion.section(root, dir, () -> applySection(id));
+    }
+
+    /** Actually show a section (no animation). */
+    protected void applySection(String id) { sectionId = id; update(); }
+
+    protected View root;
+
+    /** Builds the root view and remembers it for transitions. */
+    public final View build(ViewGroup parent) { root = create(parent); return root; }
 
     public String section() { return sectionId; }
 

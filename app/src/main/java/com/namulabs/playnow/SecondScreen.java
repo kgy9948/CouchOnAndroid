@@ -87,7 +87,7 @@ public final class SecondScreen extends Presentation {
         }
         if (isTv()) {
             skin = Skin.create(host.prefs().skin(), getContext(), host, dark);
-            root.addView(skin.create(root), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            root.addView(skin.build(root), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             root.post(() -> skin.focusFirst());
         } else {
             pal = Palette.of(host.prefs().skin(), dark);

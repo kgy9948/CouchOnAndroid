@@ -256,4 +256,9 @@
     <string name="pn_upd_skip">이 버전 건너뛰기</string>
     <string name="pn_upd_downloading">PlayNow %1$s 내려받는 중</string>
     <string name="pn_upd_need_install">PlayNow 에 앱 설치를 허용한 뒤 업데이트를 다시 눌러 주세요</string>
+    <string name="pn_set_motion">애니메이션</string>
+    <string name="pn_motion_playnow">PlayNow (통통 튀는 · 색 번짐)</string>
+    <string name="pn_motion_big">빅 스크린 (빠르고 평평 · 빛나는 포커스)</string>
+    <string name="pn_motion_console">콘솔 (타일 들어올림 · 확대 · 시작 화면)</string>
+    <string name="pn_motion_off">끔</string>
 </resources>

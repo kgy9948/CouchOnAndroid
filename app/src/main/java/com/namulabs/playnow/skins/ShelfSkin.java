@@ -131,7 +131,7 @@ public class ShelfSkin extends Skin {
 
     @Override protected void onFocusChanged(Tile t) { if (title != null) title.setText(t.title); }
 
-    @Override public void showSection(String id) {
+    @Override protected void applySection(String id) {
         sectionId = id;
         update();
         focusFirst();

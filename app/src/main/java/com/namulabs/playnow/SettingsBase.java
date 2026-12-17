@@ -38,6 +38,7 @@ public abstract class SettingsBase extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = new Prefs(this);
+        com.namulabs.playnow.ui.Motion.init(this, prefs.motion());
         dark = prefs.dark(this);
         pal = Palette.of(prefs.skin(), dark);
         dp = getResources().getDisplayMetrics().density;
@@ -54,6 +55,8 @@ public abstract class SettingsBase extends Activity {
         wrap.addView(list, new LinearLayout.LayoutParams(Math.min(max, getResources().getDisplayMetrics().widthPixels), ViewGroup.LayoutParams.WRAP_CONTENT));
         sv.addView(wrap);
         setContentView(sv);
+        page = wrap;
+        if (state == null) com.namulabs.playnow.ui.Motion.screenIn(wrap);
         getWindow().setStatusBarColor(pal.bg);
         getWindow().setNavigationBarColor(pal.bg);
         TextView title = new TextView(this);
@@ -68,6 +71,22 @@ public abstract class SettingsBase extends Activity {
             View f = com.namulabs.playnow.ui.KeyNav.firstFocusable(list);
             if (f != null) f.requestFocus();
         });
+    }
+
+    private View page;
+    private boolean closing;
+
+    /** Close with the chosen transition style. */
+    @Override public void finish() {
+        if (closing || page == null || !com.namulabs.playnow.ui.Motion.on()) { super.finish(); return; }
+        closing = true;
+        com.namulabs.playnow.ui.Motion.screenOut(page, () -> { super.finish(); overridePendingTransition(0, 0); });
+    }
+
+    @Override public void startActivity(Intent intent, Bundle options) {
+        super.startActivity(intent, options);
+        if (intent.getComponent() != null && getPackageName().equals(intent.getComponent().getPackageName()) && com.namulabs.playnow.ui.Motion.on())
+            overridePendingTransition(0, 0);
     }
 
     protected abstract int titleRes();

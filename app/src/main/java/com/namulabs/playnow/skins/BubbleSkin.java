@@ -114,14 +114,9 @@ public class BubbleSkin extends Skin {
                 : Section.COLLECTIONS.equals(sectionId) ? R.string.pn_empty_collection : R.string.pn_empty_games);
     }
 
-    @Override public void showSection(String id) {
-        int from = indexOf(host.catalog().sections(), sectionId), to = indexOf(host.catalog().sections(), id);
+    @Override protected void applySection(String id) {
         sectionId = id;
         update();
-        // slide the page vertically like turning to the next bubble page
-        grid.setTranslationY((to >= from ? 1 : -1) * px(60));
-        grid.setAlpha(0f);
-        grid.animate().translationY(0).alpha(1f).setDuration(180).start();
         focusFirst();
     }
 

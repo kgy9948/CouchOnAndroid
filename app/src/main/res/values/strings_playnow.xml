@@ -262,4 +262,9 @@
     <string name="pn_upd_skip">Skip this version</string>
     <string name="pn_upd_downloading">Downloading PlayNow %1$s</string>
     <string name="pn_upd_need_install">Allow PlayNow to install apps, then press Update again</string>
+    <string name="pn_set_motion">Animations</string>
+    <string name="pn_motion_playnow">PlayNow (bouncy, colour bloom)</string>
+    <string name="pn_motion_big">Big screen (quick, flat, glowing focus)</string>
+    <string name="pn_motion_console">Console (tiles lift, zoom, splash screen)</string>
+    <string name="pn_motion_off">Off</string>
 </resources>
