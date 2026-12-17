@@ -929,6 +929,24 @@ public class NvHTTP {
         return openHttpConnectionToString(slow, getHttpsUrl(true), "playnow/now", query);
     }
 
+    /** A PlayNow Host endpoint (playnow/audio, playnow/ping, ...). */
+    public String playNow(String path, String query) throws IOException {
+        return openHttpConnectionToString(httpClientLongConnectTimeout, getHttpsUrl(true), path, query);
+    }
+
+    /** Downloads {@code kb} KB from PlayNow Host's connection test; returns {bytes, nanoseconds}. */
+    public long[] playNowDownload(int kb) throws IOException {
+        OkHttpClient c = httpClientLongConnectTimeout.newBuilder().readTimeout(20, TimeUnit.SECONDS).build();
+        long t0 = System.nanoTime(), n = 0;
+        try (ResponseBody b = openHttpConnection(c, getHttpsUrl(true), "playnow/speed", "kb=" + kb, null)) {
+            java.io.InputStream in = b.byteStream();
+            byte[] buf = new byte[65536];
+            int r;
+            while ((r = in.read(buf)) > 0) n += r;
+        }
+        return new long[]{n, System.nanoTime() - t0};
+    }
+
     public String getClipboard() throws IOException {
         // Add type for future-proof
         // Might return arbitrary type from host if not set

@@ -644,6 +644,15 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                     add(labels, acts, getString(R.string.pn_pad_use), () -> startStream(pc, padApp, null, false));
                 if (pc.playNowHost && pc.state == ComputerDetails.State.ONLINE && pc.pairState == PairingManager.PairState.PAIRED && prefs.nowControl() && catalog.stream.binder() != null)
                     add(labels, acts, getString(R.string.pn_now_title), () -> NowApps.show(this, pc, catalog.stream.binder().getUniqueId()));
+                if (pc.state == ComputerDetails.State.ONLINE && pc.pairState == PairingManager.PairState.PAIRED && catalog.stream.binder() != null) {
+                    String uid = catalog.stream.binder().getUniqueId();
+                    AudioOut.HttpSource src = () -> new NvHTTP(ServerHelper.getCurrentAddressFromComputer(pc), pc.httpsPort, uid, pc.serverCert,
+                            com.limelight.binding.PlatformBinding.getCryptoProvider(this));
+                    add(labels, acts, getString(R.string.pn_audio_title), () -> AudioOut.show(this, src));
+                    add(labels, acts, getString(R.string.pn_speed_title), () -> {
+                        try { SpeedTest.show(this, ServerHelper.getCurrentAddressFromComputer(pc).address, src); } catch (Exception ignored) {}
+                    });
+                }
                 if (pc.runningGameId != 0) add(labels, acts, getString(R.string.pn_quit_app), () -> quit(pc));
                 add(labels, acts, getString(R.string.pn_stream_settings), () -> setting("set:stream"));
                 add(labels, acts, getString(R.string.pn_remove_pc), () -> {

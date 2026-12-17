@@ -322,6 +322,12 @@ public class GameMenu implements Game.GameMenuCallbacks {
 
         // PlayNow: no "rotate screen" (landscape only)
 
+        options.add(new MenuOption(getString(R.string.pn_audio_title), true,
+                () -> com.namulabs.playnow.AudioOut.show(game, () -> {
+                    if (game.playNowHttp() == null) throw new java.io.IOException("no connection");
+                    return game.playNowHttp();
+                })));
+
         options.add(new MenuOption(getString(R.string.game_menu_advanced), true,
                 () -> showAdvancedMenu(device)));
 

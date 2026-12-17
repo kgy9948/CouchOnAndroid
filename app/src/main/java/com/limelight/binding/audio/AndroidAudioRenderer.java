@@ -20,6 +20,10 @@ public class AndroidAudioRenderer implements AudioRenderer {
 
     private AudioTrack track;
 
+    /** PlayNow streaming sound: true while only the PC plays (Settings › Streaming sound). */
+    public static volatile boolean playNowMuted;
+    private boolean mutedApplied;
+
     public AndroidAudioRenderer(Context context, boolean enableAudioFx) {
         this.context = context;
         this.enableAudioFx = enableAudioFx;
@@ -188,6 +192,11 @@ public class AndroidAudioRenderer implements AudioRenderer {
     @Override
     public void playDecodedAudio(short[] audioData) {
         // Only queue up to 40 ms of pending audio data in addition to what AudioTrack is buffering for us.
+        boolean m = playNowMuted;
+        if (m != mutedApplied && track != null) {
+            mutedApplied = m;
+            try { track.setVolume(m ? 0f : 1f); } catch (Exception ignored) {}
+        }
         if (MoonBridge.getPendingAudioDuration() < 40) {
             // This will block until the write is completed. That can cause a backlog
             // of pending audio data, so we do the above check to be able to bound

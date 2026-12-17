@@ -287,6 +287,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     private NvHTTP httpConn;
 
+    /** PlayNow: the host connection, for the in-game streaming sound / connection test. */
+    public NvHTTP playNowHttp() { return httpConn; }
+    public String playNowHost() { return host; }
+
+
     public interface GameMenuCallbacks {
         void showMenu(GameInputDevice devic);
         void hideMenu();
@@ -879,6 +884,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 // Starten Sie die NvConnection
                 conn.start(new AndroidAudioRenderer(Game.this, prefConfig.playHostAudio),
                         decoderRenderer, Game.this);
+                // PlayNow: follow the streaming sound choice (phone silent when only the PC plays)
+                if (httpConn != null) new Thread(() -> com.namulabs.playnow.AudioOut.sync(httpConn)).start();
             }
         });
 

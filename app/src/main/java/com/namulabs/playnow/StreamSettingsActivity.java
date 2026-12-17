@@ -33,6 +33,7 @@ public class StreamSettingsActivity extends SettingsBase {
         String nat = nativeRes();
 
         header(R.string.pn_ss_presets);
+        row(R.string.pn_speed_title, null, v -> withPc((host, src) -> SpeedTest.show(this, host, src)));
         row(R.string.pn_ss_preset_battery, null, v -> preset("1280x720", "60", 10000, "auto", false));
         row(R.string.pn_ss_preset_balanced, null, v -> preset("1920x1080", "60", 20000, "auto", false));
         row(R.string.pn_ss_preset_quality, null, v -> preset(nat, String.valueOf(maxRefresh()), 60000, "auto", true));
@@ -81,6 +82,7 @@ public class StreamSettingsActivity extends SettingsBase {
         header(R.string.pn_ss_audio);
         choice(R.string.pn_ss_surround, new String[]{"Stereo", "5.1", "7.1"}, new String[]{"2", "51", "71"},
                 () -> sp.getString("list_audio_config", "2"), v -> str("list_audio_config", v));
+        row(R.string.pn_audio_title, null, v -> withPc((host, src) -> AudioOut.show(this, src)));
         toggle(R.string.pn_ss_host_audio, () -> sp.getBoolean("checkbox_host_audio", false), v -> bool("checkbox_host_audio", v));
         toggle(R.string.pn_ss_audiofx, () -> sp.getBoolean("checkbox_enable_audiofx", false), v -> bool("checkbox_enable_audiofx", v));
 
@@ -267,4 +269,29 @@ public class StreamSettingsActivity extends SettingsBase {
     private void str(String k, String v) { sp.edit().putString(k, v).apply(); }
 
     private void bool(String k, boolean v) { sp.edit().putBoolean(k, v).apply(); }
+
+    private interface WithPc { void go(String host, AudioOut.HttpSource src); }
+    private interface PcGo { void go(com.limelight.nvstream.http.ComputerDetails pc); }
+
+    /** A paired PC for the streaming sound / connection test (asks when there are several). */
+    private void withPc(WithPc go) {
+        java.util.List<com.limelight.nvstream.http.ComputerDetails> pcs = new java.util.ArrayList<>();
+        com.limelight.computers.ComputerDatabaseManager db = new com.limelight.computers.ComputerDatabaseManager(this);
+        try {
+            for (com.limelight.nvstream.http.ComputerDetails c : db.getAllComputers()) if (c.serverCert != null) pcs.add(c);
+        } finally { db.close(); }
+        if (pcs.isEmpty()) { android.widget.Toast.makeText(this, R.string.pn_audio_no_pc, android.widget.Toast.LENGTH_LONG).show(); return; }
+        String uid = new com.limelight.computers.IdentityManager(this).getUniqueId();
+        PcGo start = pc -> {
+            com.limelight.nvstream.http.ComputerDetails.AddressTuple at = pc.activeAddress != null ? pc.activeAddress
+                    : pc.localAddress != null ? pc.localAddress : pc.manualAddress != null ? pc.manualAddress : pc.remoteAddress != null ? pc.remoteAddress : pc.ipv6Address;
+            if (at == null) return;
+            go.go(at.address, () -> new com.limelight.nvstream.http.NvHTTP(at, pc.httpsPort, uid, pc.serverCert,
+                    com.limelight.binding.PlatformBinding.getCryptoProvider(this)));
+        };
+        if (pcs.size() == 1) { start.go(pcs.get(0)); return; }
+        String[] names = new String[pcs.size()];
+        for (int i = 0; i < names.length; i++) names[i] = pcs.get(i).name;
+        dialog().setTitle(R.string.pn_audio_pick_pc).setItems(names, (d, w) -> start.go(pcs.get(w))).show();
+    }
 }
