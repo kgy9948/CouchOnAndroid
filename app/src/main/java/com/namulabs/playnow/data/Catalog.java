@@ -108,6 +108,18 @@ public final class Catalog implements StreamSource.Listener {
         return out;
     }
 
+    /** Apollo / PlayNow Host "Remote Input" app: joins a running stream with input only. */
+    public static final String REMOTE_INPUT_UUID = "8CB5C136-DA67-4F99-B4A1-F9CD35005CF4";
+
+    public static boolean isRemoteInput(NvApp a) {
+        return a != null && (REMOTE_INPUT_UUID.equalsIgnoreCase(a.getAppUUID()) || "Remote Input".equalsIgnoreCase(a.getAppName()));
+    }
+
+    public static NvApp remoteInputApp(List<NvApp> apps) {
+        for (NvApp a : apps) if (isRemoteInput(a)) return a;
+        return null;
+    }
+
     public static NvApp playNowApp(List<NvApp> apps) {
         NvApp desktop = null;
         for (NvApp a : apps) {
@@ -141,6 +153,7 @@ public final class Catalog implements StreamSource.Listener {
             if (!paired) continue;
             List<NvApp> list = stream.apps(d.uuid);
             for (NvApp a : list) {
+                if (isRemoteInput(a)) continue;   // offered as "use as gamepad" below
                 Tile t = new Tile(Tile.Kind.STREAM_APP, "sapp:" + d.uuid + ":" + a.getAppId(), a.getAppName());
                 t.pc = d;
                 t.nvApp = a;
@@ -150,6 +163,17 @@ public final class Catalog implements StreamSource.Listener {
                 t.lastUsed = library.lastUsed(t.id);
                 if (t.running) t.subtitle = ctx.getString(R.string.pn_pc_ingame, d.name);
                 streamApps.add(t);
+                byId.put(t.id, t);
+            }
+            NvApp pad = remoteInputApp(list);
+            if (pad != null && pc.online && d.runningGameId != 0 && prefs.padOffer()) {
+                Tile t = new Tile(Tile.Kind.STREAM_APP, "pad:" + d.uuid, ctx.getString(R.string.pn_pad_join, d.name));
+                t.pc = d;
+                t.nvApp = pad;
+                t.glyph = 'G';
+                t.badge = ctx.getString(R.string.pn_pad_badge);
+                t.subtitle = ctx.getString(R.string.pn_pad_join_sub);
+                playOnPc.add(t);
                 byId.put(t.id, t);
             }
             if (d.playNowHost && pc.online) {

@@ -52,6 +52,10 @@ public final class Prefs {
     public boolean autoConnect() { return sp.getBoolean("auto_connect", true); }
     public void autoConnect(boolean v) { sp.edit().putBoolean("auto_connect", v).apply(); }
 
+    /** Offer "use this device as a gamepad" for a PC that is already streaming to another device. */
+    public boolean padOffer() { return sp.getBoolean("pad_offer", true); }
+    public void padOffer(boolean v) { sp.edit().putBoolean("pad_offer", v).apply(); }
+
     public boolean showSystemApps() { return sp.getBoolean("show_system", false); }
     public void showSystemApps(boolean v) { sp.edit().putBoolean("show_system", v).apply(); }
 

@@ -475,6 +475,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         ComputerManagerService.ComputerManagerBinder b = catalog.stream.binder();
         if (b == null) return;
         Intent i = ServerHelper.createStartIntent(this, app, pc, b, vdisplay);
+        if (Catalog.isRemoteInput(app)) i.putExtra(com.limelight.Game.EXTRA_PN_TOUCH_PAD, true);
         if (safeStart(i)) {
             String id = tile != null ? tile.id : "sapp:" + pc.uuid + ":" + app.getAppId();
             catalog.library.touch(id);
@@ -596,6 +597,9 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                 if (pc.state != ComputerDetails.State.ONLINE) add(labels, acts, getString(R.string.pn_wake), () -> wake(pc));
                 if (pc.state == ComputerDetails.State.ONLINE && pc.pairState != PairingManager.PairState.PAIRED) add(labels, acts, getString(R.string.pn_pair_title, pc.name), () -> pair(pc));
                 add(labels, acts, getString(R.string.pn_refresh), () -> catalog.stream.refresh(pc.uuid));
+                NvApp padApp = Catalog.remoteInputApp(catalog.stream.apps(pc.uuid));
+                if (padApp != null && pc.state == ComputerDetails.State.ONLINE && pc.pairState == PairingManager.PairState.PAIRED)
+                    add(labels, acts, getString(R.string.pn_pad_use), () -> startStream(pc, padApp, null, false));
                 if (pc.runningGameId != 0) add(labels, acts, getString(R.string.pn_quit_app), () -> quit(pc));
                 add(labels, acts, getString(R.string.pn_stream_settings), () -> setting("set:stream"));
                 add(labels, acts, getString(R.string.pn_remove_pc), () -> {

@@ -267,6 +267,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     public static final String EXTRA_VDISPLAY = "VirtualDisplay";
     public static final String EXTRA_SERVER_COMMANDS = "ServerCommands";
     public static final String EXTRA_DISPLAY_ID = "DisplayID";
+    public static final String EXTRA_PN_TOUCH_PAD = "com.namulabs.playnow.TOUCH_PAD";
 
     public static final String CLIPBOARD_IDENTIFIER = "ArtemisStreaming";
 
@@ -352,6 +353,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
+        // PlayNow: "use this device as a gamepad" joins a running stream through Remote Input
+        // and always shows the touch gamepad, even when a physical controller is attached.
+        if (getIntent().getBooleanExtra(EXTRA_PN_TOUCH_PAD, false)) {
+            prefConfig.onscreenController = true;
+            prefConfig.hideOSCWhenHasGamepad = false;
+        }
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
         if (prefConfig.fullScreen) {
