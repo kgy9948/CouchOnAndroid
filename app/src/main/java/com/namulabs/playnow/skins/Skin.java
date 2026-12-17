@@ -69,6 +69,7 @@ public abstract class Skin implements TileAdapter.Callbacks {
             case Prefs.SKIN_SHELF: return new ShelfSkin(c, host, p);
             case Prefs.SKIN_CHANNEL: return new ChannelSkin(c, host, p);
             case Prefs.SKIN_CLAUDE: return new ClaudeSkin(c, host, p);
+            case Prefs.SKIN_COMPACT: return new CompactSkin(c, host, p);
             default: return new PlayNowSkin(c, host, p);
         }
     }
@@ -82,6 +83,7 @@ public abstract class Skin implements TileAdapter.Callbacks {
             case Prefs.SKIN_SHELF: return R.string.pn_skin_shelf;
             case Prefs.SKIN_CHANNEL: return R.string.pn_skin_channel;
             case Prefs.SKIN_CLAUDE: return R.string.pn_skin_claude;
+            case Prefs.SKIN_COMPACT: return R.string.pn_skin_compact;
             default: return R.string.pn_skin_playnow;
         }
     }
@@ -108,6 +110,7 @@ public abstract class Skin implements TileAdapter.Callbacks {
         List<Section> secs = host.catalog().sections();
         int dir = indexOf(secs, id) >= indexOf(secs, sectionId) ? 1 : -1;
         sectionId = id;   // so quick repeated LB / RB keep counting from the newest section
+        com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.MOVE);
         com.namulabs.playnow.ui.Motion.section(root, dir, () -> applySection(id));
     }
 

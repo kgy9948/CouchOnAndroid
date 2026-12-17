@@ -52,7 +52,7 @@ public class TileView extends View {
     private android.animation.ValueAnimator pulse;
     private float ringAlpha = 1f;
 
-    @Override public boolean performClick() { Motion.press(this); return super.performClick(); }
+    @Override public boolean performClick() { Motion.press(this); Sfx.play(Sfx.SELECT); return super.performClick(); }
 
     @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); if (pulse != null) { pulse.cancel(); pulse = null; } }
 
@@ -75,6 +75,7 @@ public class TileView extends View {
         labelH = style.label == Label.BELOW ? Math.round(style.textSize * 2.2f) : 0;
         setOnFocusChangeListener((v, has) -> {
             boolean pulseRing = Motion.focus(this, has, style.focusScale, dp);
+            if (has) Sfx.play(Sfx.MOVE);
             if (pulse != null) { pulse.cancel(); pulse = null; }
             ringAlpha = 1f;
             if (pulseRing) {

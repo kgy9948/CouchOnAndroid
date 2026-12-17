@@ -14,6 +14,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA"/>
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA"/>
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
@@ -143,6 +144,13 @@
         <activity
             android:screenOrientation="sensorLandscape"
             android:name="com.namulabs.playnow.SystemSettingsActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:theme="@style/PlayNow.Settings"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout" />
+        <activity
+            android:screenOrientation="sensorLandscape"
+            android:name="com.namulabs.playnow.SetupActivity"
             android:exported="false"
             android:resizeableActivity="true"
             android:theme="@style/PlayNow.Settings"

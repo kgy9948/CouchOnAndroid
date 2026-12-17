@@ -33,6 +33,10 @@ public class SystemSettingsActivity extends SettingsBase {
         audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         ContentResolver cr = getContentResolver();
 
+        // ---- Permissions PlayNow needs to change settings itself
+        header(R.string.pn_perm_title);
+        Permissions.rows(this, (title, state, grant) -> row(getString(title), state::get, v -> grant.run()));
+
         // ---- Status
         header(R.string.pn_sys_status);
         row(getString(R.string.pn_sys_battery), this::batteryText, v -> open(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)));
@@ -60,6 +64,10 @@ public class SystemSettingsActivity extends SettingsBase {
                 new String[]{"85%", "100%", "115%", "130%"}, new String[]{"0.85", "1.0", "1.15", "1.3"},
                 () -> { float f = Settings.System.getFloat(cr, Settings.System.FONT_SCALE, 1f); return f == 1f ? "1.0" : String.valueOf(f); },
                 v -> { if (canWrite()) Settings.System.putFloat(cr, Settings.System.FONT_SCALE, Float.parseFloat(v)); });
+        toggle(R.string.pn_sys_rotate,
+                () -> sysInt(Settings.System.ACCELEROMETER_ROTATION, 0) == 1,
+                v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, v ? 1 : 0); });
+        link(R.string.pn_sys_night, new Intent("android.settings.NIGHT_DISPLAY_SETTINGS"));
         link(R.string.pn_set_display, new Intent(Settings.ACTION_DISPLAY_SETTINGS));
 
         // ---- Sound
@@ -81,6 +89,19 @@ public class SystemSettingsActivity extends SettingsBase {
                         nm.setInterruptionFilter(v ? NotificationManager.INTERRUPTION_FILTER_PRIORITY : NotificationManager.INTERRUPTION_FILTER_ALL);
                     });
         }
+        choice(R.string.pn_sys_ringer,
+                new String[]{getString(R.string.pn_sys_ring_normal), getString(R.string.pn_sys_ring_vibrate), getString(R.string.pn_sys_ring_silent)},
+                new String[]{"2", "1", "0"}, () -> String.valueOf(audio.getRingerMode()),
+                v -> {
+                    try { audio.setRingerMode(Integer.parseInt(v)); }
+                    catch (SecurityException e) {
+                        Toast.makeText(this, R.string.pn_sys_need_dnd, Toast.LENGTH_LONG).show();
+                        open(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                    }
+                });
+        toggle(R.string.pn_sys_touch_sounds,
+                () -> sysInt(Settings.System.SOUND_EFFECTS_ENABLED, 1) == 1,
+                v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.SOUND_EFFECTS_ENABLED, v ? 1 : 0); });
         toggle(R.string.pn_sys_haptic,
                 () -> sysInt(Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 1,
                 v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.HAPTIC_FEEDBACK_ENABLED, v ? 1 : 0); });
@@ -88,8 +109,12 @@ public class SystemSettingsActivity extends SettingsBase {
 
         // ---- Connections
         header(R.string.pn_sys_connections);
-        row(getString(R.string.pn_set_wifi) + "  ↗", null, v -> openPanel(Build.VERSION.SDK_INT >= 29 ? Settings.Panel.ACTION_WIFI : Settings.ACTION_WIFI_SETTINGS));
-        link(R.string.pn_set_bt, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+        row(getString(R.string.pn_set_wifi), this::wifiText, v -> toggleWifi());
+        row(getString(R.string.pn_set_bt), this::btText, v -> open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        if (Build.VERSION.SDK_INT >= 29) link(R.string.pn_sys_nfc, new Intent(Settings.Panel.ACTION_NFC));
+        link(R.string.pn_sys_location, new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+        link(R.string.pn_sys_hotspot, new Intent("android.settings.TETHER_SETTINGS"));
+        link(R.string.pn_sys_vpn, new Intent(Settings.ACTION_VPN_SETTINGS));
         link(R.string.pn_sys_airplane, new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS));
         link(R.string.pn_sys_mobile, new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS));
         link(R.string.pn_sys_cast, new Intent(Settings.ACTION_CAST_SETTINGS));
@@ -103,6 +128,7 @@ public class SystemSettingsActivity extends SettingsBase {
         link(R.string.pn_set_storage, new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
         link(R.string.pn_sys_datetime, new Intent(Settings.ACTION_DATE_SETTINGS));
         link(R.string.pn_sys_language, new Intent(Settings.ACTION_LOCALE_SETTINGS));
+        link(R.string.pn_sys_keyboard, new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
         link(R.string.pn_sys_a11y, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         link(R.string.pn_sys_security, new Intent(Settings.ACTION_SECURITY_SETTINGS));
         link(R.string.pn_set_dev, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
@@ -183,6 +209,35 @@ public class SystemSettingsActivity extends SettingsBase {
     }
 
     private void openPanel(String action) { open(new Intent(action)); }
+
+    private String wifiText() {
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            return getString(wm != null && wm.isWifiEnabled() ? R.string.pn_on : R.string.pn_off);
+        } catch (Exception e) { return ""; }
+    }
+
+    /** Wi-Fi on / off: direct before Android 10, the system's quick panel after (apps may not switch it). */
+    @SuppressWarnings("deprecation")
+    private void toggleWifi() {
+        if (Build.VERSION.SDK_INT < 29) {
+            try {
+                android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                wm.setWifiEnabled(!wm.isWifiEnabled());
+                refresh();
+                return;
+            } catch (Exception ignored) {}
+        }
+        openPanel(Build.VERSION.SDK_INT >= 29 ? Settings.Panel.ACTION_WIFI : Settings.ACTION_WIFI_SETTINGS);
+    }
+
+    @SuppressWarnings("deprecation")
+    private String btText() {
+        try {
+            android.bluetooth.BluetoothAdapter a = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+            return a == null ? "" : getString(a.isEnabled() ? R.string.pn_on : R.string.pn_off);
+        } catch (Exception e) { return ""; }
+    }
 
     private void open(Intent i) {
         try { startActivity(i); }

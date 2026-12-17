@@ -52,6 +52,7 @@ public final class QuickMenu {
     public boolean showing() { return overlay != null; }
 
     public void hide() {
+        com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.BACK);
         if (overlay == null) return;
         View o = overlay;
         overlay = null;
@@ -60,6 +61,7 @@ public final class QuickMenu {
 
     /** @param last the last launched tile (may be null) */
     public void show(ViewGroup container, String mode, Tile last, int battery, boolean tvRemote) {
+        com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.SELECT);
         if (overlay != null) container.removeView(overlay);
         this.container = container;
         overlay = new FrameLayout(act);

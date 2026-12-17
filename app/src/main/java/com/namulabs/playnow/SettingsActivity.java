@@ -6,7 +6,6 @@ import android.provider.Settings;
 import android.widget.Toast;
 
 import com.limelight.BuildConfig;
-import com.limelight.PcView;
 import com.limelight.R;
 import com.limelight.preferences.AddComputerManually;
 import com.limelight.preferences.StreamSettings;
@@ -31,9 +30,20 @@ public class SettingsActivity extends SettingsBase {
         header(R.string.pn_set_look);
         String[] skinLabels = new String[Prefs.SKINS.size()];
         for (int i = 0; i < skinLabels.length; i++) skinLabels[i] = getString(Skin.labelOf(Prefs.SKINS.get(i)));
-        choice(R.string.pn_set_skin, skinLabels, Prefs.SKINS.toArray(new String[0]), prefs::skin, prefs::skin);
-        choice(R.string.pn_set_theme, new String[]{getString(R.string.pn_theme_auto), getString(R.string.pn_theme_dark), getString(R.string.pn_theme_light)},
+        choice(R.string.pn_set_theme, new String[]{getString(R.string.pn_theme_dark), getString(R.string.pn_theme_light), getString(R.string.pn_theme_auto),
+                        getString(R.string.pn_theme_cross), getString(R.string.pn_theme_metro), getString(R.string.pn_theme_hybrid), getString(R.string.pn_theme_compact)},
+                Prefs.THEMES, prefs::mainTheme, v -> { prefs.mainTheme(v); recreate(); });
+        choice(R.string.pn_set_brightness_mode, new String[]{getString(R.string.pn_theme_auto), getString(R.string.pn_theme_dark), getString(R.string.pn_theme_light)},
                 new String[]{"auto", "dark", "light"}, prefs::theme, v -> { prefs.theme(v); recreate(); });
+        choice(R.string.pn_set_skin, skinLabels, Prefs.SKINS.toArray(new String[0]), prefs::skin, v -> { prefs.skin(v); recreate(); });
+        toggle(R.string.pn_set_boot_anim, prefs::bootAnim, prefs::bootAnim);
+        toggle(R.string.pn_set_sfx, prefs::sfx, v -> { prefs.sfx(v); com.namulabs.playnow.ui.Sfx.init(this); });
+        choice(R.string.pn_set_sfx_volume, new String[]{"20%", "40%", "60%", "80%", "100%"}, new String[]{"20", "40", "60", "80", "100"},
+                () -> String.valueOf(Math.round(prefs.sfxVolume() / 20f) * 20), v -> { prefs.sfxVolume(Integer.parseInt(v)); com.namulabs.playnow.ui.Sfx.init(this); com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.SELECT); });
+        toggle(R.string.pn_set_fill_screen, prefs::fillScreen, v -> { prefs.fillScreen(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
+        toggle(R.string.pn_set_hide_status, prefs::hideStatusBar, v -> { prefs.hideStatusBar(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
+        toggle(R.string.pn_set_hide_nav, prefs::hideNavBar, v -> { prefs.hideNavBar(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
+        row(getString(R.string.pn_set_boot_preview), null, v -> com.namulabs.playnow.ui.BootView.play(this, prefs.skin(), pal, true));
         choice(R.string.pn_set_lang, new String[]{getString(R.string.pn_lang_system), "한국어", "English"},
                 new String[]{"system", "ko", "en"}, prefs::lang, v -> { prefs.lang(v); recreate(); });
         toggle(R.string.pn_set_clock24, prefs::clock24, prefs::clock24);
@@ -56,7 +66,6 @@ public class SettingsActivity extends SettingsBase {
         link(R.string.pn_set_stream_settings, new Intent(this, StreamSettingsActivity.class));
         link(R.string.pn_set_stream_advanced, new Intent(this, StreamSettings.class));
         link(R.string.pn_add_pc, new Intent(this, AddComputerManually.class));
-        link(R.string.pn_sec_stream, new Intent(this, PcView.class));
 
         header(R.string.pn_set_retro);
         row(R.string.pn_set_rom_folders, () -> String.valueOf(prefs.romFolders().size()), v -> editFolders());
@@ -76,6 +85,7 @@ public class SettingsActivity extends SettingsBase {
         });
 
         header(R.string.pn_set_android);
+        row(getString(R.string.pn_setup_again), null, v -> startActivity(new Intent(this, SetupActivity.class)));
         row(getString(R.string.pn_sys_title), null, v -> startActivity(new Intent(this, SystemSettingsActivity.class)));
         link(R.string.pn_set_android_settings, new Intent(Settings.ACTION_SETTINGS));
         row(getString(R.string.pn_exit_title), null, v -> ExitHome.show(this));

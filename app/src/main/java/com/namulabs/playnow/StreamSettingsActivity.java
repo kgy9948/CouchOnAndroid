@@ -92,6 +92,7 @@ public class StreamSettingsActivity extends SettingsBase {
                 () -> String.valueOf(sp.getInt("seekbar_osc_opacity", 90)), v -> sp.edit().putInt("seekbar_osc_opacity", Integer.parseInt(v)).apply());
         toggle(R.string.pn_ss_osc_vibrate, () -> sp.getBoolean("checkbox_vibrate_osc", true), v -> bool("checkbox_vibrate_osc", v));
         toggle(R.string.pn_pad_offer, prefs::padOffer, prefs::padOffer);
+        toggle(R.string.pn_now_toggle, prefs::nowControl, prefs::nowControl);
         note(getString(R.string.pn_ss_touchpad_note));
 
         // ---- Controllers and input

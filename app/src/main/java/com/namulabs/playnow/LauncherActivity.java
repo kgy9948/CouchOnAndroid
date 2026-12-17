@@ -96,6 +96,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         super.onCreate(state);
         prefs = new Prefs(this);
         com.namulabs.playnow.ui.Motion.init(this, prefs.motion());
+        com.namulabs.playnow.ui.Sfx.init(this);
         catalog = new Catalog(this);
         catalog.setListener(this);
         root = new FrameLayout(this);
@@ -103,6 +104,12 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         root.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         buildSkin();
+        immersive();
+        if (state == null && prefs.bootAnim()) com.namulabs.playnow.ui.BootView.play(this, prefs.skin(), skin.palette(), false);
+        if (!prefs.setupDone()) {   // after the boot animation
+            openingOwn = true;
+            main.postDelayed(() -> { if (!isFinishing()) startActivity(new Intent(this, SetupActivity.class)); }, prefs.bootAnim() ? 2300 : 0);
+        }
         catalog.start();
         displays = (DisplayManager) getSystemService(DISPLAY_SERVICE);
         displays.registerDisplayListener(displayListener, main);
@@ -127,18 +134,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         getWindow().setNavigationBarColor(skin.palette().bg);
     }
 
-    private void immersive() {
-        Window w = getWindow();
-        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        if (Build.VERSION.SDK_INT >= 30) {
-            if (w.getInsetsController() != null) {
-                w.getInsetsController().hide(android.view.WindowInsets.Type.statusBars());
-                w.getInsetsController().setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            }
-        } else {
-            w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        }
-    }
+    private void immersive() { com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); }
 
     @Override protected void onResume() {
         super.onResume();
@@ -146,10 +142,16 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         openingOwn = false;
         if (!prefs.lang().equals(signature.split("\\|")[2])) { recreate(); return; }
         if (!currentSignature().equals(signature)) { buildSkin(); refreshDisplays(); }
+        if (prefs.setupOpenStream()) {
+            prefs.setupOpenStream(false);
+            showSection(Section.STREAM);
+            Toast.makeText(this, R.string.pn_setup_pc_hint, Toast.LENGTH_LONG).show();
+        }
         catalog.stream.start();
         catalog.reloadRoms();
         catalog.reloadApps();
         com.namulabs.playnow.ui.Motion.init(this, prefs.motion());
+        com.namulabs.playnow.ui.Sfx.init(this);
         com.namulabs.playnow.ui.Motion.returnHome(this, content);
         Updater.autoCheck(this);
         main.removeCallbacks(ticker);
@@ -409,7 +411,10 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                     playLaunch(t, () -> startStream(t.pc, t.nvApp, t, false));
                 else startStream(t.pc, t.nvApp, t, false);
                 break;
-            case ACTION: action(t.id); break;
+            case ACTION:
+                if (t.id.startsWith("now:") && t.pc != null && catalog.stream.binder() != null) NowApps.show(this, t.pc, catalog.stream.binder().getUniqueId());
+                else action(t.id);
+                break;
             case SETTING: setting(t.id); break;
         }
     }
@@ -419,6 +424,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         View f = getCurrentFocus();
         View from = f instanceof com.namulabs.playnow.ui.TileView && ((com.namulabs.playnow.ui.TileView) f).tile() == t ? f : null;
         openingOwn = false;
+        com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.LAUNCH);
         com.namulabs.playnow.ui.Motion.launch(this, from, t, skin.palette().accent, go);
     }
 
@@ -628,6 +634,8 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                 NvApp padApp = Catalog.remoteInputApp(catalog.stream.apps(pc.uuid));
                 if (padApp != null && pc.state == ComputerDetails.State.ONLINE && pc.pairState == PairingManager.PairState.PAIRED)
                     add(labels, acts, getString(R.string.pn_pad_use), () -> startStream(pc, padApp, null, false));
+                if (pc.playNowHost && pc.state == ComputerDetails.State.ONLINE && pc.pairState == PairingManager.PairState.PAIRED && prefs.nowControl() && catalog.stream.binder() != null)
+                    add(labels, acts, getString(R.string.pn_now_title), () -> NowApps.show(this, pc, catalog.stream.binder().getUniqueId()));
                 if (pc.runningGameId != 0) add(labels, acts, getString(R.string.pn_quit_app), () -> quit(pc));
                 add(labels, acts, getString(R.string.pn_stream_settings), () -> setting("set:stream"));
                 add(labels, acts, getString(R.string.pn_remove_pc), () -> {

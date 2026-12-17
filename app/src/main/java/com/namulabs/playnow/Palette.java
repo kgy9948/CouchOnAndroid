@@ -52,6 +52,11 @@ public final class Palette {
                 p.accent = 0xFFD97757; p.accent2 = 0xFFB85C3E; p.focus = 0xFFD97757;
                 p.title = Typeface.create("serif", Typeface.NORMAL);
                 break;
+            case Prefs.SKIN_COMPACT: // slate, dense, cool blue
+                if (dark) { p.bg = 0xFF161A22; p.bg2 = 0xFF0E1117; p.card = 0xFF232935; p.card2 = 0xFF2D3442; p.text = 0xFFE8ECF3; p.sub = 0xFF8C95A6; p.line = 0xFF2A303C; }
+                else { p.bg = 0xFFEEF1F6; p.bg2 = 0xFFDDE2EA; p.card = 0xFFFFFFFF; p.card2 = 0xFFE6EAF0; }
+                p.accent = 0xFF3D9BF5; p.accent2 = 0xFF6BD0FF; p.focus = dark ? Color.WHITE : 0xFF1F6FD0;
+                break;
             default:
                 break;
         }

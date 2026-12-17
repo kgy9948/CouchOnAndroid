@@ -176,6 +176,14 @@ public final class Catalog implements StreamSource.Listener {
                 playOnPc.add(t);
                 byId.put(t.id, t);
             }
+            if (d.playNowHost && pc.online && prefs.nowControl()) {
+                Tile t = new Tile(Tile.Kind.ACTION, "now:" + d.uuid, ctx.getString(R.string.pn_now_tile, d.name));
+                t.pc = d;
+                t.glyph = 'A';
+                t.subtitle = ctx.getString(R.string.pn_now_sub);
+                streamApps.add(t);
+                byId.put(t.id, t);
+            }
             if (d.playNowHost && pc.online) {
                 NvApp target = playNowApp(list);
                 if (target != null) {

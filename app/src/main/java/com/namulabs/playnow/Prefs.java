@@ -16,8 +16,56 @@ public final class Prefs {
 
     // Skins
     public static final String SKIN_PLAYNOW = "playnow", SKIN_XMB = "xmb", SKIN_CROSS = "cross", SKIN_BUBBLE = "bubble",
-            SKIN_HUB = "hub", SKIN_SHELF = "shelf", SKIN_CHANNEL = "channel", SKIN_CLAUDE = "claude";
-    public static final List<String> SKINS = Arrays.asList(SKIN_PLAYNOW, SKIN_XMB, SKIN_CROSS, SKIN_BUBBLE, SKIN_HUB, SKIN_SHELF, SKIN_CHANNEL, SKIN_CLAUDE);
+            SKIN_HUB = "hub", SKIN_SHELF = "shelf", SKIN_CHANNEL = "channel", SKIN_CLAUDE = "claude", SKIN_COMPACT = "compact";
+    public static final List<String> SKINS = Arrays.asList(SKIN_PLAYNOW, SKIN_XMB, SKIN_HUB, SKIN_SHELF, SKIN_COMPACT, SKIN_CROSS, SKIN_BUBBLE, SKIN_CHANNEL, SKIN_CLAUDE);
+
+    /** Main theme list: dark / light / auto use the PlayNow layout; the rest pick a layout and follow the brightness setting. */
+    public static final String[] THEMES = {"dark", "light", "auto", "cross", "metro", "hybrid", "compact"};
+    public String mainTheme() {
+        switch (skin()) {
+            case SKIN_PLAYNOW: return theme();
+            case SKIN_XMB: return "cross";
+            case SKIN_HUB: return "metro";
+            case SKIN_SHELF: return "hybrid";
+            case SKIN_COMPACT: return "compact";
+            default: return "";
+        }
+    }
+    public void mainTheme(String v) {
+        switch (v) {
+            case "cross": skin(SKIN_XMB); break;
+            case "metro": skin(SKIN_HUB); break;
+            case "hybrid": skin(SKIN_SHELF); break;
+            case "compact": skin(SKIN_COMPACT); break;
+            default: skin(SKIN_PLAYNOW); theme(v);
+        }
+    }
+
+    public boolean fillScreen() { return sp.getBoolean("fill_screen", true); }
+    public void fillScreen(boolean v) { sp.edit().putBoolean("fill_screen", v).apply(); }
+    public boolean hideStatusBar() { return sp.getBoolean("hide_status", true); }
+    public void hideStatusBar(boolean v) { sp.edit().putBoolean("hide_status", v).apply(); }
+    public boolean hideNavBar() { return sp.getBoolean("hide_nav", false); }
+    public void hideNavBar(boolean v) { sp.edit().putBoolean("hide_nav", v).apply(); }
+
+    /** Show and run the PC's other Now apps through PlayNow Host. */
+    public boolean nowControl() { return sp.getBoolean("now_control", true); }
+    public void nowControl(boolean v) { sp.edit().putBoolean("now_control", v).apply(); }
+
+    public boolean setupDone() { return sp.getBoolean("setup_done", false); }
+    public void setupDone(boolean v) { sp.edit().putBoolean("setup_done", v).apply(); }
+    /** Setup asked to show the PC list right after it closes. */
+    public boolean setupOpenStream() { return sp.getBoolean("setup_open_stream", false); }
+    public void setupOpenStream(boolean v) { sp.edit().putBoolean("setup_open_stream", v).apply(); }
+
+    /** UI sounds on / off and their volume (0-100). */
+    public boolean sfx() { return sp.getBoolean("sfx", true); }
+    public void sfx(boolean v) { sp.edit().putBoolean("sfx", v).apply(); }
+    public int sfxVolume() { return sp.getInt("sfx_volume", 70); }
+    public void sfxVolume(int v) { sp.edit().putInt("sfx_volume", v).apply(); }
+
+    public boolean bootAnim() { return sp.getBoolean("boot_anim", true); }
+    public void bootAnim(boolean v) { sp.edit().putBoolean("boot_anim", v).apply(); }
 
     // Home button behaviour
     public static final String HOME_OFF = "off", HOME_DECK = "deck", HOME_VITA = "vita";

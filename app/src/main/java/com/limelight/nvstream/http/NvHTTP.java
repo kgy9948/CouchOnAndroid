@@ -923,6 +923,12 @@ public class NvHTTP {
         return true;
     }
 
+    /** PlayNow Host: list the PC's Now apps ({@code query} empty) or run one; returns JSON. */
+    public String playNowNow(String query) throws IOException {
+        OkHttpClient slow = httpClientLongConnectTimeout.newBuilder().readTimeout(30, TimeUnit.SECONDS).build();
+        return openHttpConnectionToString(slow, getHttpsUrl(true), "playnow/now", query);
+    }
+
     public String getClipboard() throws IOException {
         // Add type for future-proof
         // Might return arbitrary type from host if not set

@@ -47,6 +47,7 @@
         <item name="colorAccent">@android:color/white</item>
         <item name="colorControlActivated">@android:color/white</item>
         <item name="colorButtonNormal">@android:color/white</item>
+        <item name="android:alertDialogTheme">@style/PlayNow.Alert</item>
     </style>
 
     <style name="SettingsTheme" parent="Theme.AppCompat.NoActionBar">

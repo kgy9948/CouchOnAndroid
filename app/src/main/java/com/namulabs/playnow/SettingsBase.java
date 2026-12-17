@@ -39,6 +39,7 @@ public abstract class SettingsBase extends Activity {
         super.onCreate(state);
         prefs = new Prefs(this);
         com.namulabs.playnow.ui.Motion.init(this, prefs.motion());
+        com.namulabs.playnow.ui.Sfx.init(this);
         dark = prefs.dark(this);
         pal = Palette.of(prefs.skin(), dark);
         dp = getResources().getDisplayMetrics().density;
@@ -56,6 +57,7 @@ public abstract class SettingsBase extends Activity {
         sv.addView(wrap);
         setContentView(sv);
         page = wrap;
+        com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs);
         if (state == null) com.namulabs.playnow.ui.Motion.screenIn(wrap);
         getWindow().setStatusBarColor(pal.bg);
         getWindow().setNavigationBarColor(pal.bg);
@@ -73,11 +75,17 @@ public abstract class SettingsBase extends Activity {
         });
     }
 
+    @Override public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        if (has) com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs);
+    }
+
     private View page;
     private boolean closing;
 
     /** Close with the chosen transition style. */
     @Override public void finish() {
+        if (!closing) com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.BACK);
         if (closing || page == null || !com.namulabs.playnow.ui.Motion.on()) { super.finish(); return; }
         closing = true;
         com.namulabs.playnow.ui.Motion.screenOut(page, () -> { super.finish(); overridePendingTransition(0, 0); });
@@ -137,7 +145,7 @@ public abstract class SettingsBase extends Activity {
         d.setCornerRadius(px(14));
         d.setColor(pal.card);
         row.setBackground(d);
-        row.setOnFocusChangeListener((v, has) -> d.setStroke(has ? px(2) : 0, pal.focus));
+        row.setOnFocusChangeListener((v, has) -> { d.setStroke(has ? px(2) : 0, pal.focus); if (has) com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.MOVE); });
         TextView t = new TextView(this);
         t.setText(title);
         t.setTextSize(16);
@@ -151,6 +159,7 @@ public abstract class SettingsBase extends Activity {
 
     protected TextView row(String title, Getter value, View.OnClickListener click) {
         LinearLayout row = rowBase(title);
+        if (click != null) { View.OnClickListener c0 = click; click = v -> { com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.SELECT); c0.onClick(v); }; }
         TextView v = new TextView(this);
         v.setTextSize(14);
         v.setTextColor(pal.sub);
@@ -184,7 +193,7 @@ public abstract class SettingsBase extends Activity {
         Runnable r = () -> sw.setChecked(get.get());
         refreshers.add(r);
         r.run();
-        row.setOnClickListener(v -> { set.set(!get.get()); sw.setChecked(get.get()); });
+        row.setOnClickListener(v -> { set.set(!get.get()); sw.setChecked(get.get()); com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.TOGGLE); });
     }
 
     protected void choice(int title, String[] labels, String[] values, Getter get, Setter set) {
