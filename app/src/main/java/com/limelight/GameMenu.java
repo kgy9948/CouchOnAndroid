@@ -425,7 +425,12 @@ public class GameMenu implements Game.GameMenuCallbacks {
         col.addView(hint);
 
         d.setContentView(root);
+        // Only a release whose press happened while the menu was open counts: the button combo / held Start that
+        // opened the menu would otherwise close it (or click something) the moment its buttons are let go.
+        final java.util.Set<Integer> pressedHere = new java.util.HashSet<>();
         d.setOnKeyListener((di, code, ev) -> {
+            if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN) pressedHere.add(code);
+            else if (ev.getAction() == android.view.KeyEvent.ACTION_UP && !pressedHere.remove(code)) return true;   // leftover release
             if (code == android.view.KeyEvent.KEYCODE_BUTTON_B || code == android.view.KeyEvent.KEYCODE_BACK || code == android.view.KeyEvent.KEYCODE_BUTTON_START) {
                 if (ev.getAction() == android.view.KeyEvent.ACTION_UP) hideMenu();
                 return true;
