@@ -185,6 +185,20 @@ public final class Prefs {
         if (l.isEmpty()) return text.replace(" · L3 + R3 또는", " ·").replace("L3 + R3 or ", "").replace("L3+R3", "").replace("L3 + R3", "").replace(", .", ".");
         return text.replace("L3 + R3", l).replace("L3+R3", l);
     }
+    /** Play mode's top menu: order and hidden sections (Home and Settings always stay). */
+    public static final String[] SECTION_IDS = {"home", "games", "stream", "apps", "emu", "collections", "settings"};
+    public java.util.List<String> sectionOrder() {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        for (String s : sp.getString("sec_order", "").split(",")) if (java.util.Arrays.asList(SECTION_IDS).contains(s) && !l.contains(s)) l.add(s);
+        for (String s : SECTION_IDS) if (!l.contains(s)) l.add(s);
+        return l;
+    }
+    public void sectionOrder(java.util.List<String> l) { sp.edit().putString("sec_order", android.text.TextUtils.join(",", l)).apply(); }
+    public java.util.Set<String> hiddenSections() { return new java.util.HashSet<>(sp.getStringSet("sec_hidden", new java.util.HashSet<>())); }
+    public void hiddenSections(java.util.Set<String> s) { sp.edit().putStringSet("sec_hidden", new java.util.HashSet<>(s)).apply(); }
+    public static boolean sectionFixed(String id) { return "home".equals(id) || "settings".equals(id); }
+    public String sectionsSig() { return android.text.TextUtils.join(",", sectionOrder()) + "/" + new java.util.TreeSet<>(hiddenSections()); }
+
     /** Droid search bar: shown, width 40–100 %. */
     public boolean droidSearch() { return sp.getBoolean("droid_search", true); }
     public void droidSearch(boolean v) { sp.edit().putBoolean("droid_search", v).apply(); }

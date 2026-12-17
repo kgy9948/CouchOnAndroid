@@ -682,4 +682,17 @@
     <string name="pn_ss_extreme_done">극한 성능을 적용했습니다. 여기서 언제든 되돌릴 수 있습니다.</string>
     <string name="pn_ss_extreme_undo">극한 성능 되돌리기</string>
     <string name="pn_ss_extreme_undone">원래 설정으로 돌렸습니다</string>
+    <string name="pn_ls_menus">상단 메뉴 (Play 모드)</string>
+    <string name="pn_ls_menus_note">Play 홈 위쪽 메뉴를 추가 · 삭제하고 순서를 바꿉니다. 홈과 설정은 항상 있습니다.</string>
+    <string name="pn_ls_menu_shown">보임</string>
+    <string name="pn_ls_menu_hidden">숨김</string>
+    <string name="pn_ls_menu_fixed">항상 보임</string>
+    <string name="pn_ls_menu_show">상단 메뉴에 추가</string>
+    <string name="pn_ls_menu_hide">상단 메뉴에서 삭제</string>
+    <string name="pn_ls_menu_up">왼쪽으로 옮기기</string>
+    <string name="pn_ls_menu_down">오른쪽으로 옮기기</string>
+    <string name="pn_ls_menu_reset">상단 메뉴 처음대로</string>
+    <string name="pn_ss_menu_combo_h">스트림 메뉴</string>
+    <string name="pn_ss_menu_combo">스트림 메뉴를 여는 버튼 조합</string>
+    <string name="pn_ss_menu_combo_note">스트리밍 중 버튼을 함께 누르면 열립니다. 이 조합은 PC 로 보내지 않습니다. 뒤로 두 번 · 뒤로 길게 · Start 길게도 그대로 됩니다.</string>
 </resources>

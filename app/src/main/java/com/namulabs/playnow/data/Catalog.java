@@ -97,7 +97,17 @@ public final class Catalog implements StreamSource.Listener {
 
     public Section section(String id) { return sections.get(id); }
 
-    public List<Section> sections() { return new ArrayList<>(sections.values()); }
+    /** The top menu: in the order chosen in Launcher settings, hidden ones left out (Home and Settings always stay). */
+    public List<Section> sections() {
+        List<Section> out = new ArrayList<>();
+        java.util.Set<String> hidden = prefs.hiddenSections();
+        for (String id : prefs.sectionOrder()) {
+            Section s = sections.get(id);
+            if (s != null && (Prefs.sectionFixed(id) || !hidden.contains(id))) out.add(s);
+        }
+        for (Section s : sections.values()) if (!out.contains(s) && !hidden.contains(s.id) && !prefs.sectionOrder().contains(s.id)) out.add(s);
+        return out;
+    }
 
     /** PCs that run PlayNow Host and are paired + online: the "Play on PC" targets. */
     public List<ComputerDetails> playNowPcs() {

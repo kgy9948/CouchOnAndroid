@@ -43,6 +43,13 @@ public class StreamSettingsActivity extends SettingsBase {
                 .setTitle(R.string.pn_ss_extreme_title).setMessage(R.string.pn_ss_extreme_warn)
                 .setPositiveButton(R.string.pn_ss_extreme_go, (d, w) -> applyExtreme(nat)).setNegativeButton(android.R.string.cancel, null).show());
 
+        // ---- Stream menu: which button combo opens it (besides double Back · hold Back · hold Start)
+        header(R.string.pn_ss_menu_combo_h);
+        choice(R.string.pn_ss_menu_combo, new String[]{"LB + RB + START", "SELECT + START", "LB + RB + SELECT", "L3 + R3", "SELECT + R3", getString(R.string.pn_ls_combo_off)},
+                new String[]{"lbrbstart", "selstart", "lbrbselect", "l3r3", "selr3", "off"},
+                () -> sp.getString("pn_menu_combo", "lbrbstart"), v -> str("pn_menu_combo", v));
+        note(getString(R.string.pn_ss_menu_combo_note));
+
         // ---- Resolution and refresh rate
         header(R.string.pn_ss_display);
         String[][] res = resolutions(nat);

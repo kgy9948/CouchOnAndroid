@@ -688,4 +688,17 @@
     <string name="pn_ss_extreme_done">Extreme performance applied. Undo it here any time.</string>
     <string name="pn_ss_extreme_undo">Undo extreme performance</string>
     <string name="pn_ss_extreme_undone">Settings restored</string>
+    <string name="pn_ls_menus">Top menu (Play mode)</string>
+    <string name="pn_ls_menus_note">Add or remove menus at the top of the Play home and change their order. Home and Settings always stay.</string>
+    <string name="pn_ls_menu_shown">Shown</string>
+    <string name="pn_ls_menu_hidden">Hidden</string>
+    <string name="pn_ls_menu_fixed">Always shown</string>
+    <string name="pn_ls_menu_show">Show in the top menu</string>
+    <string name="pn_ls_menu_hide">Remove from the top menu</string>
+    <string name="pn_ls_menu_up">Move left</string>
+    <string name="pn_ls_menu_down">Move right</string>
+    <string name="pn_ls_menu_reset">Reset the top menu</string>
+    <string name="pn_ss_menu_combo_h">Stream menu</string>
+    <string name="pn_ss_menu_combo">Button combo that opens the stream menu</string>
+    <string name="pn_ss_menu_combo_note">Press the buttons together while streaming. The combo is not sent to the PC. Double Back, hold Back and hold Start still work.</string>
 </resources>

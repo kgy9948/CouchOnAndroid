@@ -338,6 +338,19 @@ public class GameMenu implements Game.GameMenuCallbacks {
         int w = Math.min(px.applyAsInt(440), (int) (game.getResources().getDisplayMetrics().widthPixels * 0.5f));
         w = Math.max(w, Math.min(px.applyAsInt(340), game.getResources().getDisplayMetrics().widthPixels));
         root.addView(sv, new android.widget.FrameLayout.LayoutParams(w, -1, android.view.Gravity.END));
+        // keep the content clear of a camera cutout / navigation bar on the panel's side, top and bottom
+        final int padL = px.applyAsInt(20), padT = px.applyAsInt(18), padR = px.applyAsInt(20), padB = px.applyAsInt(20);
+        root.setOnApplyWindowInsetsListener((v, wi) -> {
+            int t0 = 0, r0 = 0, b0 = 0;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets in = wi.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                t0 = in.top; r0 = in.right; b0 = in.bottom;
+            } else if (android.os.Build.VERSION.SDK_INT >= 28 && wi.getDisplayCutout() != null) {
+                t0 = wi.getDisplayCutout().getSafeInsetTop(); r0 = wi.getDisplayCutout().getSafeInsetRight(); b0 = wi.getDisplayCutout().getSafeInsetBottom();
+            }
+            col.setPadding(padL, padT + t0, padR + r0, padB + b0);
+            return wi;
+        });
 
         // header
         String pc = game.getIntent().getStringExtra(Game.EXTRA_PC_NAME), app = game.getIntent().getStringExtra(Game.EXTRA_APP_NAME);
@@ -380,7 +393,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
         for (Object[] q : quick) {
             android.view.View b = tile(pal, getString((Integer) q[0]), (Runnable) q[1]);
             android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams();
-            lp.width = cw; lp.height = px.applyAsInt(64);
+            lp.width = cw; lp.height = android.widget.GridLayout.LayoutParams.WRAP_CONTENT;   // grows with long labels
+            ((android.widget.TextView) b).setMinHeight(px.applyAsInt(64));
+            ((android.widget.TextView) b).setEllipsize(android.text.TextUtils.TruncateAt.END);
             lp.setMargins(0, 0, px.applyAsInt(8), px.applyAsInt(8));
             g.addView(b, lp);
         }
@@ -426,6 +441,13 @@ public class GameMenu implements Game.GameMenuCallbacks {
         android.view.Window win = d.getWindow();
         if (win != null) {
             win.setLayout(-1, -1);
+            if (android.os.Build.VERSION.SDK_INT >= 28) {   // draw edge to edge like the stream; the insets above keep the content clear
+                android.view.WindowManager.LayoutParams a = win.getAttributes();
+                a.layoutInDisplayCutoutMode = android.os.Build.VERSION.SDK_INT >= 30 ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                        : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                win.setAttributes(a);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 30) win.setDecorFitsSystemWindows(false);
             win.getDecorView().setSystemUiVisibility(game.getWindow().getDecorView().getSystemUiVisibility());
             win.setFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
         }
@@ -443,7 +465,11 @@ public class GameMenu implements Game.GameMenuCallbacks {
 
     private android.widget.TextView text(String s, float sp, int color, com.namulabs.playnow.Palette pal) {
         android.widget.TextView t = new android.widget.TextView(game);
-        t.setText(s); t.setTextSize(sp * new com.namulabs.playnow.Prefs(game).uiScale() / 100f); t.setTextColor(color); t.setTypeface(pal.body);
+        // Sized like the panel (dp × UI scale) so text never outgrows its boxes; a large system font counts up to 115 %
+        float fs = Math.min(1.15f, game.getResources().getConfiguration().fontScale);
+        t.setText(s);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sp * fs * game.getResources().getDisplayMetrics().density * new com.namulabs.playnow.Prefs(game).uiScale() / 100f);
+        t.setTextColor(color); t.setTypeface(pal.body);
         return t;
     }
 

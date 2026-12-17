@@ -2698,6 +2698,26 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         return true;
     }
 
+    private String menuComboPref; private int menuComboBits; private long menuComboRead;
+
+    /** Stream menu combo (Streaming settings): off · selstart · lbrbstart · lbrbselect · l3r3 · selr3. */
+    private int menuComboFlags() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (menuComboPref == null || now - menuComboRead > 2000) {
+            menuComboRead = now;
+            menuComboPref = android.preference.PreferenceManager.getDefaultSharedPreferences(activityContext).getString("pn_menu_combo", "lbrbstart");
+            switch (menuComboPref) {
+                case "selstart": menuComboBits = ControllerPacket.BACK_FLAG | ControllerPacket.PLAY_FLAG; break;
+                case "lbrbselect": menuComboBits = ControllerPacket.LB_FLAG | ControllerPacket.RB_FLAG | ControllerPacket.BACK_FLAG; break;
+                case "l3r3": menuComboBits = ControllerPacket.LS_CLK_FLAG | ControllerPacket.RS_CLK_FLAG; break;
+                case "selr3": menuComboBits = ControllerPacket.BACK_FLAG | ControllerPacket.RS_CLK_FLAG; break;
+                case "off": menuComboBits = 0; break;
+                default: menuComboBits = ControllerPacket.LB_FLAG | ControllerPacket.RB_FLAG | ControllerPacket.PLAY_FLAG;
+            }
+        }
+        return menuComboBits;
+    }
+
     public boolean handleButtonDown(KeyEvent event) {
         InputDeviceContext context = getContextForEvent(event);
         if (context == null) {
@@ -2877,6 +2897,15 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             break;
         default:
             return false;
+        }
+
+        // PlayNow: the chosen button combo opens the stream menu (like double Back); the combo never reaches the PC
+        int menuCombo = menuComboFlags();
+        if (menuCombo != 0 && context.inputMap == menuCombo) {
+            context.inputMap = 0;
+            sendControllerInputPacket(context);   // release what the PC already saw of the combo
+            gestures.showGameMenu(context);
+            return true;
         }
 
         // Start+Back+LB+RB is the quit combo

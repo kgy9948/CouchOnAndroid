@@ -129,7 +129,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         return prefs.skin() + "|" + prefs.theme() + "|" + prefs.lang() + "|" + prefs.homeMode() + "|" + prefs.displayRole()
                 + "|" + prefs.launcherMode() + "|" + prefs.orient(prefs.launcherMode()) + "|" + prefs.gridCols() + "x" + prefs.gridRows()
                 + "|" + prefs.iconSize() + prefs.labels() + prefs.dock() + prefs.dockCount() + prefs.drawerStyle() + prefs.hiddenApps().hashCode()
-                + "|" + prefs.wallDim() + prefs.fontScale() + prefs.animSpeed() + prefs.iconPack() + prefs.homeLock() + (prefs.droidLayout().isEmpty() ? "0" : "1") + prefs.droidSearch() + prefs.droidSearchWidth() + prefs.modeCombo()
+                + "|" + prefs.wallDim() + prefs.fontScale() + prefs.animSpeed() + prefs.iconPack() + prefs.homeLock() + (prefs.droidLayout().isEmpty() ? "0" : "1") + prefs.droidSearch() + prefs.droidSearchWidth() + prefs.modeCombo() + prefs.sectionsSig()
                 + "|" + prefs.display2Main() + prefs.display2Pick() + prefs.display2Scale() + prefs.display2Width() + prefs.display2Margin() + prefs.display2Dim() + prefs.display2Awake() + prefs.display2Companion();
     }
 

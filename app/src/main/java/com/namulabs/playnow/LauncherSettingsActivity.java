@@ -26,6 +26,18 @@ public class LauncherSettingsActivity extends SettingsBase {
 
     @Override protected int titleRes() { return R.string.pn_ls_title; }
 
+    private String sectionName(String id) {
+        switch (id) {
+            case "home": return getString(R.string.pn_sec_home);
+            case "games": return getString(R.string.pn_sec_games);
+            case "stream": return getString(R.string.pn_sec_stream);
+            case "apps": return getString(R.string.pn_sec_apps);
+            case "emu": return getString(R.string.pn_sec_emu);
+            case "collections": return getString(R.string.pn_sec_collections);
+            default: return getString(R.string.pn_sec_settings);
+        }
+    }
+
     @Override protected void build() {
         String[] orientL = {getString(R.string.pn_ls_o_auto), getString(R.string.pn_ls_o_land0), getString(R.string.pn_ls_o_land180), getString(R.string.pn_ls_o_port0), getString(R.string.pn_ls_o_port180),
                 getString(R.string.pn_ls_o_landscape), getString(R.string.pn_ls_o_portrait), getString(R.string.pn_ls_o_free), getString(R.string.pn_ls_o_locked)};
@@ -66,6 +78,31 @@ public class LauncherSettingsActivity extends SettingsBase {
                 new String[]{"grid", "list"}, prefs::drawerStyle, prefs::drawerStyle);
         row(getString(R.string.pn_ls_hidden), () -> String.valueOf(prefs.hiddenApps().size()), v -> hiddenApps());
         toggle(R.string.pn_ls_lock, prefs::homeLock, prefs::homeLock);
+
+        // ── Play mode's top menu: show · hide · order ──
+        header(R.string.pn_ls_menus);
+        note(getString(R.string.pn_ls_menus_note));
+        java.util.List<String> order = prefs.sectionOrder();
+        java.util.Set<String> hidden = prefs.hiddenSections();
+        for (int i = 0; i < order.size(); i++) {
+            final String id = order.get(i);
+            final int pos = i;
+            String name = sectionName(id);
+            boolean shown = Prefs.sectionFixed(id) || !hidden.contains(id);
+            row((shown ? "● " : "○ ") + name, () -> getString(Prefs.sectionFixed(id) ? R.string.pn_ls_menu_fixed : hidden.contains(id) ? R.string.pn_ls_menu_hidden : R.string.pn_ls_menu_shown), v -> {
+                java.util.List<String> acts = new java.util.ArrayList<>();
+                java.util.List<Runnable> run = new java.util.ArrayList<>();
+                if (!Prefs.sectionFixed(id)) {
+                    acts.add(getString(hidden.contains(id) ? R.string.pn_ls_menu_show : R.string.pn_ls_menu_hide));
+                    run.add(() -> { java.util.Set<String> h = prefs.hiddenSections(); if (!h.remove(id)) h.add(id); prefs.hiddenSections(h); });
+                }
+                if (pos > 0) { acts.add(getString(R.string.pn_ls_menu_up)); run.add(() -> { java.util.List<String> o = prefs.sectionOrder(); java.util.Collections.swap(o, pos, pos - 1); prefs.sectionOrder(o); }); }
+                if (pos < order.size() - 1) { acts.add(getString(R.string.pn_ls_menu_down)); run.add(() -> { java.util.List<String> o = prefs.sectionOrder(); java.util.Collections.swap(o, pos, pos + 1); prefs.sectionOrder(o); }); }
+                new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(name)
+                        .setItems(acts.toArray(new String[0]), (dlg, which) -> { run.get(which).run(); recreate(); }).show();
+            });
+        }
+        row(getString(R.string.pn_ls_menu_reset), null, v -> { prefs.sectionOrder(new java.util.ArrayList<>(java.util.Arrays.asList(Prefs.SECTION_IDS))); prefs.hiddenSections(new java.util.HashSet<>()); recreate(); });
 
         header(R.string.pn_ls_gestures);
         choice(R.string.pn_ls_up, new String[]{getString(R.string.pn_ls_g_drawer), getString(R.string.pn_ls_g_search), getString(R.string.pn_ls_g_none)},
