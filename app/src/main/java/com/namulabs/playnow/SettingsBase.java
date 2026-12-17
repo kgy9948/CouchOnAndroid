@@ -55,11 +55,15 @@ public abstract class SettingsBase extends Activity {
         int max = px(720);
         wrap.addView(list, new LinearLayout.LayoutParams(Math.min(max, getResources().getDisplayMetrics().widthPixels), ViewGroup.LayoutParams.WRAP_CONTENT));
         sv.addView(wrap);
+        scroll = sv;
+        body = new LinearLayout(this);
+        body.setBackgroundColor(pal.bg);
+        body.addView(sv, new LinearLayout.LayoutParams(-1, -1));
         if (prefs.buttonHints()) {   // button guide at the bottom
             LinearLayout outer = new LinearLayout(this);
             outer.setOrientation(LinearLayout.VERTICAL);
             outer.setBackgroundColor(pal.bg);
-            outer.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
+            outer.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
             TextView hb = new TextView(this);
             hb.setText(getString(com.limelight.R.string.pn_hints_settings));
             hb.setTextColor(pal.sub);
@@ -69,7 +73,7 @@ public abstract class SettingsBase extends Activity {
             hb.setBackgroundColor(pal.bg2);
             outer.addView(hb, new LinearLayout.LayoutParams(-1, -2));
             setContentView(outer);
-        } else setContentView(sv);
+        } else setContentView(body);
         page = wrap;
         com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs);
         if (state == null) com.namulabs.playnow.ui.Motion.screenIn(wrap);
@@ -82,7 +86,9 @@ public abstract class SettingsBase extends Activity {
         title.setTextColor(pal.text);
         title.setPadding(px(6), px(4), 0, px(8));
         list.addView(title);
+        titleView = title;
         build();
+        if (categorize()) organize();
         list.post(() -> {
             View f = com.namulabs.playnow.ui.KeyNav.firstFocusable(list);
             if (f != null) f.requestFocus();
@@ -135,6 +141,14 @@ public abstract class SettingsBase extends Activity {
             if (ev.getAction() == KeyEvent.ACTION_UP) finish();
             return true;
         }
+        // LB / RB: previous / next category
+        if (groups.size() > 1 && (ev.getKeyCode() == KeyEvent.KEYCODE_BUTTON_L1 || ev.getKeyCode() == KeyEvent.KEYCODE_BUTTON_R1)) {
+            if (ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) {
+                showGroup((current + (ev.getKeyCode() == KeyEvent.KEYCODE_BUTTON_R1 ? 1 : groups.size() - 1)) % groups.size(), true);
+                com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.MOVE);
+            }
+            return true;
+        }
         if (ev.getAction() == KeyEvent.ACTION_DOWN && KeyEvent.isGamepadButton(ev.getKeyCode()) && list.isInTouchMode()) {
             View f = getCurrentFocus() != null ? getCurrentFocus() : com.namulabs.playnow.ui.KeyNav.firstFocusable(list);
             if (f != null) { f.requestFocusFromTouch(); if (ev.getKeyCode() == KeyEvent.KEYCODE_BUTTON_A) return true; }
@@ -144,6 +158,119 @@ public abstract class SettingsBase extends Activity {
             return true;
         }
         return super.dispatchKeyEvent(ev);
+    }
+
+    // ── categories: one page per header instead of one long list ──
+    private ScrollView scroll;
+    private LinearLayout body;
+    private View titleView;
+    private final List<String> groupNames = new ArrayList<>();
+    private final List<List<View>> groups = new ArrayList<>();
+    private final List<TextView> tabs = new ArrayList<>();
+    private int current;
+    private static final java.util.Map<String, Integer> remembered = new java.util.HashMap<>();
+    private static final Object HEADER = new Object();
+
+    /** Split into category pages (on by default when there are 3+ headers). */
+    protected boolean categorize() { return true; }
+
+    private void organize() {
+        List<View> all = new ArrayList<>();
+        for (int i = 0; i < list.getChildCount(); i++) all.add(list.getChildAt(i));
+        int headers = 0;
+        for (View v : all) if (v.getTag() == HEADER) headers++;
+        if (headers < 3) return;
+        List<View> cur = null;
+        for (View v : all) {
+            if (v == titleView) continue;
+            if (v.getTag() == HEADER) {
+                cur = new ArrayList<>();
+                groups.add(cur);
+                groupNames.add(((TextView) v).getText().toString());
+                continue;   // the tab names it; the page does not repeat it
+            }
+            if (cur == null) { cur = new ArrayList<>(); groups.add(cur); groupNames.add(getString(titleRes())); }
+            cur.add(v);
+        }
+        list.removeAllViews();
+        list.addView(titleView);
+
+        boolean wide = getResources().getConfiguration().screenWidthDp >= 640;
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(wide ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        bar.setPadding(px(12), px(16), px(12), px(wide ? 24 : 8));
+        for (int i = 0; i < groups.size(); i++) {
+            final int gi = i;
+            TextView t = new TextView(this);
+            t.setText(groupNames.get(i));
+            t.setTextSize(15);
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            t.setPadding(px(16), px(12), px(16), px(12));
+            t.setFocusable(true);
+            t.setClickable(true);
+            t.setOnClickListener(v -> showGroup(gi, false));
+            t.setOnFocusChangeListener((v, has) -> styleTab(gi));
+            LinearLayout.LayoutParams lp = wide ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(-2, -2);
+            lp.setMargins(0, 0, wide ? 0 : px(6), px(wide ? 4 : 0));
+            bar.addView(t, lp);
+            tabs.add(t);
+        }
+        body.removeAllViews();
+        int railW = Math.min(px(260), getResources().getDisplayMetrics().widthPixels / 3);
+        // the page gets only the width left beside the rail (it was sized for the whole screen and spilled over both edges)
+        int pageW = wide ? getResources().getDisplayMetrics().widthPixels - railW : getResources().getDisplayMetrics().widthPixels;
+        ViewGroup.LayoutParams lpList = list.getLayoutParams();
+        lpList.width = Math.min(px(720), pageW);
+        list.setLayoutParams(lpList);
+        if (wide) {   // a category list on the left, the chosen page on the right
+            body.setOrientation(LinearLayout.HORIZONTAL);
+            ScrollView rail = new ScrollView(this);
+            rail.setBackgroundColor(pal.bg2);
+            rail.addView(bar);
+            body.addView(rail, new LinearLayout.LayoutParams(railW, -1));
+            body.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1));
+        } else {      // tabs across the top
+            body.setOrientation(LinearLayout.VERTICAL);
+            android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+            hs.setHorizontalScrollBarEnabled(false);
+            hs.setBackgroundColor(pal.bg2);
+            hs.addView(bar);
+            body.addView(hs, new LinearLayout.LayoutParams(-1, -2));
+            body.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        }
+        Integer keep = remembered.get(getClass().getName());
+        showGroup(keep != null && keep < groups.size() ? keep : 0, false);
+    }
+
+    private void styleTab(int i) {
+        TextView t = tabs.get(i);
+        boolean sel = i == current, foc = t.hasFocus();
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(px(12));
+        d.setColor(sel ? pal.card2 : 0);
+        if (foc) d.setStroke(px(3), pal.focus);
+        t.setBackground(d);
+        t.setTextColor(sel ? pal.text : pal.sub);
+        t.setTypeface(sel ? pal.title : pal.body);
+    }
+
+    private void showGroup(int i, boolean focusContent) {
+        if (groups.isEmpty()) return;
+        current = i;
+        remembered.put(getClass().getName(), i);
+        list.removeAllViews();
+        list.addView(titleView);
+        for (View v : groups.get(i)) { if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v); list.addView(v); }
+        for (int k = 0; k < tabs.size(); k++) styleTab(k);
+        scroll.scrollTo(0, 0);
+        TextView tab = tabs.get(i);
+        // LB / RB: straight into the page; a tab picked with A / touch keeps focus on the tabs
+        if (focusContent && !list.isInTouchMode())
+            list.post(() -> { View f = com.namulabs.playnow.ui.KeyNav.firstFocusable(list); if (f != null) f.requestFocus(); });
+        View p = (View) tab.getParent();
+        if (p != null && p.getParent() instanceof android.widget.HorizontalScrollView)
+            ((android.widget.HorizontalScrollView) p.getParent()).smoothScrollTo(Math.max(0, tab.getLeft() - px(24)), 0);
     }
 
     // ── building blocks ──
@@ -157,6 +284,7 @@ public abstract class SettingsBase extends Activity {
         t.setLetterSpacing(0.08f);
         t.setTextColor(pal.accent);
         t.setPadding(px(8), px(22), 0, px(6));
+        t.setTag(HEADER);
         list.addView(t);
     }
 

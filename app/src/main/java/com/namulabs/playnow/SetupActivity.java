@@ -17,7 +17,11 @@ public class SetupActivity extends SettingsBase {
 
     @Override protected int titleRes() { return R.string.pn_setup_title; }
 
-    @Override protected void build() { show(0); }
+    // Seen once = done: leaving midway (Home button, an update restarting the app) must not bring it back every launch.
+    // It can always be run again from Settings › Run setup again.
+    @Override protected void build() { prefs.setupDone(true); show(0); }
+
+    @Override protected boolean categorize() { return false; }   // its own step pages
 
     @Override protected void onResume() {
         super.onResume();
