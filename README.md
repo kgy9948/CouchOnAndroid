@@ -1,84 +1,62 @@
-# Artemis Android
+# PlayNow for Android
 
-Previously named Moonlight Noir
+**PlayNow** is a game-first Android **home launcher** with PC game streaming built in.
+Made by NAMU.LABS. Free software under **GPL-3.0**.
 
-An open source client for [Apollo](https://github.com/ClassicOldSong/Apollo)/[Sunshine](https://github.com/LizardByte/Sunshine).
+It is a fork of [Artemis](https://github.com/ClassicOldSong/moonlight-android) (itself a fork of
+[Moonlight Android](https://github.com/moonlight-stream/moonlight-android)). The streaming core
+is theirs; the launcher, home layouts, quick menu, settings screens and PlayNow integration are new.
+The original Artemis README is kept as [README.artemis.md](README.artemis.md).
 
-Artemis Android will allow you to stream your collection of games from your Windows PC to your Android device,
-whether in your own home or over the internet.
+> Status: **preview (0.1.0)**. Built and smoke-tested on the Android emulator only.
 
-Artemis is currently the best fork of Moonlight with loads of optimizations for office usage.
+## What it does
 
-A more seamless experience with virtual display will be Artemis paired with [Apollo](https://github.com/ClassicOldSong/Apollo).
+- **Home launcher** (set it as your Home app) with one library for everything:
+  installed games, apps, **PC games over streaming**, **emulators and ROMs**, recents and your own collections.
+- **Home layouts**, each an original design (no console assets, logos, fonts or sounds):
+  PlayNow · Cross Bar (PSP-like) · Big Row (PS4-like) · Bubbles (Vita-like) · Hub (XB1-like) ·
+  Shelf (Switch-like) · Channels (Wii-like) · Claude edition (calm "paper" layout).
+- **Controller first**: D-pad / stick everywhere, A open, B back, X favourite, Y details, LB/RB switch section,
+  Start quick menu, Select settings.
+- **Home button**: from a game, the first Home press opens a **quick menu** (side panel or centred card)
+  with Resume, volume, brightness, Wi-Fi, Bluetooth and notifications; the second press goes home.
+- **Streaming** to [PlayNow Host](https://github.com/kgy9948/PlayNowHost), Apollo or Sunshine:
+  pair with a PIN, Wake-on-LAN, start apps, quit, virtual display. PCs running **PlayNow Host** are marked
+  "PlayNow" and get a one-tap **Play on PC**; with auto-connect on, PlayNow offers to start it when the PC appears
+  (the host then opens the PlayNow launcher on the PC and matches its resolution).
+- **Second screens**: a dual-screen handheld or foldable gets a touch companion screen;
+  an external display (HDMI / USB-C / cast) gets the whole home in TV size, driven by your controller,
+  while the phone becomes a pad.
+- **Settings tab** with toggles and shortcuts straight into Android Settings; own streaming settings with
+  presets (advanced Artemis settings still available).
+- Dark / light / follow system, Korean / English.
 
-# Features
+## Build
 
-If you switch back to the main stream version, you'll be missing the following awesome features which are very unlikely to be added there:
+Requirements: JDK 17+, Android SDK (compileSdk 36), NDK 27.3.
 
-1. Custom virtual buttons with import and export support.
-2. [Custom resolutions](https://github.com/moonlight-stream/moonlight-android/pull/1349).
-3. Custom bitrates.
-4. [Multiple mouse mode switching](https://github.com/moonlight-stream/moonlight-android/pull/1304) (normal mouse, [multi-touch](https://github.com/moonlight-stream/moonlight-android/pull/1364), touchpad, disabled, local cursor mode).
-5. Optimized virtual gamepad skins and free joystick.
-6. External monitor mode.
-7. Joycon D-pad support.
-8. Simplified performance information display.
-9. [Game back menu](https://github.com/moonlight-stream/moonlight-android/pull/1171).
-10. Custom shortcut commands.
-11. Easy soft keyboard switching.
-12. Portrait mode.
-13. Display on top mode, useful for foldable phones.
-14. [Virtual touchpad space and sensitivity adjustment](https://github.com/moonlight-stream/moonlight-android/issues/1348#issuecomment-2236344729) for playing right-click view games, such as Warcraft.
-15. Force use device's own vibration motor (in case your gamepad's vibration is not effective).
-16. Gamepad debugging page to view gamepad vibration and gyroscope information, as well as Android kernel version information.
-17. Trackpad tap/scrolling support
-18. Natural track pad mode with touch screen
-19. Non-QWERTY keyboard layout support
-20. Quick Meta key with physical BACK button
-21. Frame rate lock fix for some devices
-22. Video scale mode: Fit/Fill/Stretch
-23. View pan/zoom support
-24. Rotate screen in-game
-25. Add option to quit app directly
-26. Samsung DeX scrolling support
-27. Proper click/scroll/right-click for trackpad on generic Android tablet when using local cursor
-28. Virtual Display integration with [Apollo](https://github.com/ClassicOldSong/Apollo)
-29. Server Command integration with [Apollo](https://github.com/ClassicOldSong/Apollo)
-30. Clipboard sync (requires Apollo)
-31. SBS 3D for external Displays (Using AI MiDaS v2 Lite)
+```
+git clone --recursive https://github.com/kgy9948/PlayNowAndroid
+cd PlayNowAndroid
+gradlew assembleNonRoot_gameDebug
+```
 
-# Disclaimer
+The APKs land in `app/build/outputs/apk/nonRoot_game/debug/`. Application ID: `com.namulabs.playnow`.
 
-This is the `go away` version of Moonlight Android.
+## License and credits
 
-I got kicked from Moonlight and Sunshine's Discord server literally for helping people out.
+GPL-3.0 (see [LICENSE.txt](LICENSE.txt)). Streaming core © the Moonlight Game Streaming Project and
+Artemis contributors (ClassicOldSong). PlayNow additions © NAMU.LABS, under the same license.
 
-This is what I got for finding a bug, opened an issue, getting no response, troubleshoot myself, fixed the issue myself, shared it by PR to the main repo hoping my efforts can help someone else during the maintainance gap.
+Contact: kgy9948@naver.com · X [@daenamu_Labs](https://x.com/daenamu_Labs)
 
-Yes, I'm going away. Fixes and improvements on this fork are not necessarily be merged to the main repo either. I have also started [a fork of Sunshine called Apollo](https://github.com/ClassicOldSong/Apollo) and will add useful features that will never get merged by the main repo shortly. [Apollo](https://github.com/ClassicOldSong/Apollo) and [Moonlight Noir](https://github.com/ClassicOldSong/moonlight-android) will no longer be compatible with OG Sunshine and OG Moonlight eventually, but they'll work even better with much more carefully designed features.
+---
 
-The main repo had stayed silent for 5 months, with nobody actually responding to issues, and people are getting totally no help besides the limited FAQ in their Discord server. I tried to answer issues and questions, solve problems within my ablilty but I got kicked out just for helping others.
+## 한국어 요약
 
-**PRs for feature improvements are welcomed here unlike the main repo, your ideas are more likely to be appreciated and your efforts are actually being respected. We welcome people who can and willing to share their efforts, helping yourselves and other people in need.**
-
-**Update**: They have contacted me and apologized for this incident, but the fact it **happened** still motivated me to start my own fork.
-
-## Downloads
-* [Download APK directly](https://github.com/ClassicOldSong/moonlight-android/releases)
-* [Use Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.limelight.noir%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FClassicOldSong%2Fmoonlight-android%22%2C%22author%22%3A%22ClassicOldSong%22%2C%22name%22%3A%22Artemis%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22nonRoot%5C%22%2C%5C%22matchGroutToUse%5C%22%3A%5C%22%241%5C%22%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22v(.%2B)%5C%22%7D%22%7D) (recommended)
-
-## Building
-* Install Android Studio and the Android NDK
-* Run ‘git submodule update --init --recursive’ from within moonlight-android/
-* In moonlight-android/, create a file called ‘local.properties’. Add an ‘ndk.dir=’ property to the local.properties file and set it equal to your NDK directory.
-* Build the APK using Android Studio or gradle
-
-## Authors
-
-* [Cameron Gutman](https://github.com/cgutman)  
-* [Diego Waxemberg](https://github.com/dwaxemberg)  
-* [Aaron Neyer](https://github.com/Aaronneyer)  
-* [Andrew Hennessy](https://github.com/yetanothername)
-
-Moonlight is the work of students at [Case Western](http://case.edu) and was
-started as a project at [MHacks](http://mhacks.org).
+**PlayNow**는 게임 중심 안드로이드 **홈 런처**이자 PC 게임 스트리밍 앱입니다 (GPL-3.0, Artemis/Moonlight 포크).
+설치한 게임·앱, **PC 게임(스트리밍)**, **에뮬레이터·롬**, 최근 항목, 컬렉션을 한곳에서 컨트롤러로 다룹니다.
+홈 화면 레이아웃 8종(모두 독자 디자인), 홈 버튼 퀵메뉴(첫 번째: 퀵메뉴 / 두 번째: 홈),
+듀얼 화면·외부 디스플레이(TV) 지원, PlayNow Host PC 자동 연결, 다크/라이트/자동, 한국어/영어를 지원합니다.
+현재 미리보기(0.1.0)이며 에뮬레이터에서만 확인했습니다.

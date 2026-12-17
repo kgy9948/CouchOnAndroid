@@ -443,6 +443,10 @@ public class NvHTTP {
         // The MJOLNIR codename was used by GFE but never by any third-party server
         details.nvidiaServer = getXmlString(serverInfo, "state", true).contains("MJOLNIR");
 
+        // PlayNow Host extension
+        details.playNowHost = "1".equals(getXmlString(serverInfo, "PlayNowHost", false));
+        details.playNowAvailable = "1".equals(getXmlString(serverInfo, "PlayNowAvailable", false));
+
         // We could reach it so it's online
         details.state = ComputerDetails.State.ONLINE;
 

@@ -1,0 +1,206 @@
+package com.namulabs.playnow;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Controller-friendly settings screen built in code: section headers, value rows and switches. */
+public abstract class SettingsBase extends Activity {
+    protected Prefs prefs;
+    protected Palette pal;
+    protected boolean dark;
+    protected LinearLayout list;
+    protected float dp;
+    private final List<Runnable> refreshers = new ArrayList<>();
+
+    public interface Getter { String get(); }
+    public interface BoolGetter { boolean get(); }
+    public interface BoolSetter { void set(boolean v); }
+    public interface Setter { void set(String v); }
+
+    @Override protected void attachBaseContext(Context base) { super.attachBaseContext(Lang.wrap(base)); }
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = new Prefs(this);
+        dark = prefs.dark(this);
+        pal = Palette.of(prefs.skin(), dark);
+        dp = getResources().getDisplayMetrics().density;
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(pal.bg);
+        sv.setFillViewport(true);
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setGravity(Gravity.CENTER_HORIZONTAL);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(px(20), px(20), px(20), px(40));
+        int max = px(720);
+        wrap.addView(list, new LinearLayout.LayoutParams(Math.min(max, getResources().getDisplayMetrics().widthPixels), ViewGroup.LayoutParams.WRAP_CONTENT));
+        sv.addView(wrap);
+        setContentView(sv);
+        getWindow().setStatusBarColor(pal.bg);
+        getWindow().setNavigationBarColor(pal.bg);
+        TextView title = new TextView(this);
+        title.setText(titleRes());
+        title.setTextSize(28);
+        title.setTypeface(pal.title);
+        title.setTextColor(pal.text);
+        title.setPadding(px(6), px(4), 0, px(8));
+        list.addView(title);
+        build();
+        list.post(() -> {
+            View f = com.namulabs.playnow.ui.KeyNav.firstFocusable(list);
+            if (f != null) f.requestFocus();
+        });
+    }
+
+    protected abstract int titleRes();
+    protected abstract void build();
+
+    @Override protected void onResume() {
+        super.onResume();
+        refresh();
+    }
+
+    protected void refresh() { for (Runnable r : refreshers) r.run(); }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent ev) {
+        if (ev.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B) {
+            if (ev.getAction() == KeyEvent.ACTION_UP) finish();
+            return true;
+        }
+        if (ev.getAction() == KeyEvent.ACTION_DOWN && KeyEvent.isGamepadButton(ev.getKeyCode()) && list.isInTouchMode()) {
+            View f = getCurrentFocus() != null ? getCurrentFocus() : com.namulabs.playnow.ui.KeyNav.firstFocusable(list);
+            if (f != null) { f.requestFocusFromTouch(); if (ev.getKeyCode() == KeyEvent.KEYCODE_BUTTON_A) return true; }
+        }
+        if (ev.getKeyCode() == KeyEvent.KEYCODE_BUTTON_A && ev.getAction() == KeyEvent.ACTION_DOWN && getCurrentFocus() != null) {
+            if (ev.getRepeatCount() == 0) getCurrentFocus().performClick();
+            return true;
+        }
+        return super.dispatchKeyEvent(ev);
+    }
+
+    // ── building blocks ──
+    protected void header(int res) {
+        TextView t = new TextView(this);
+        t.setText(res);
+        t.setTextSize(13);
+        t.setAllCaps(true);
+        t.setLetterSpacing(0.08f);
+        t.setTextColor(pal.accent);
+        t.setPadding(px(8), px(22), 0, px(6));
+        list.addView(t);
+    }
+
+    protected LinearLayout rowBase(String title) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(px(16), px(14), px(16), px(14));
+        row.setFocusable(true);
+        row.setClickable(true);
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(px(14));
+        d.setColor(pal.card);
+        row.setBackground(d);
+        row.setOnFocusChangeListener((v, has) -> d.setStroke(has ? px(2) : 0, pal.focus));
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(16);
+        t.setTextColor(pal.text);
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, px(3), 0, px(3));
+        list.addView(row, lp);
+        return row;
+    }
+
+    protected TextView row(String title, Getter value, View.OnClickListener click) {
+        LinearLayout row = rowBase(title);
+        TextView v = new TextView(this);
+        v.setTextSize(14);
+        v.setTextColor(pal.sub);
+        v.setGravity(Gravity.END);
+        v.setPadding(px(12), 0, 0, 0);
+        row.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (value != null) {
+            Runnable r = () -> v.setText(value.get());
+            refreshers.add(r);
+            r.run();
+        }
+        row.setOnClickListener(click);
+        return v;
+    }
+
+    protected void row(int title, Getter value, View.OnClickListener click) { row(getString(title), value, click); }
+
+    protected void link(int title, Intent i) {
+        row(getString(title) + "  ↗", null, v -> {
+            try { startActivity(i); } catch (Exception e) { Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show(); }
+        });
+    }
+
+    @SuppressWarnings("UseSwitchCompatOrMaterialCode")
+    protected void toggle(int title, BoolGetter get, BoolSetter set) {
+        LinearLayout row = rowBase(getString(title));
+        Switch sw = new Switch(this);
+        sw.setFocusable(false);
+        sw.setClickable(false);
+        row.addView(sw);
+        Runnable r = () -> sw.setChecked(get.get());
+        refreshers.add(r);
+        r.run();
+        row.setOnClickListener(v -> { set.set(!get.get()); sw.setChecked(get.get()); });
+    }
+
+    protected void choice(int title, String[] labels, String[] values, Getter get, Setter set) {
+        row(getString(title), () -> labelFor(labels, values, get.get()), v -> {
+            int cur = indexOf(values, get.get());
+            dialog().setTitle(title).setSingleChoiceItems(labels, cur, (d, w) -> {
+                d.dismiss();
+                set.set(values[w]);
+                refresh();
+            }).show();
+        });
+    }
+
+    protected void note(String s) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(13);
+        t.setTextColor(pal.sub);
+        t.setPadding(px(8), px(8), px(8), px(4));
+        list.addView(t);
+    }
+
+    protected AlertDialog.Builder dialog() {
+        return new AlertDialog.Builder(this, dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
+    }
+
+    static String labelFor(String[] labels, String[] values, String v) {
+        int i = indexOf(values, v);
+        return i < 0 ? (v == null ? "" : v) : labels[i];
+    }
+
+    static int indexOf(String[] values, String v) {
+        for (int i = 0; i < values.length; i++) if (values[i].equals(v)) return i;
+        return -1;
+    }
+
+    protected int px(float v) { return Math.round(v * dp); }
+}

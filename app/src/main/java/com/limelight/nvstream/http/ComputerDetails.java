@@ -81,6 +81,9 @@ public class ComputerDetails {
     public String runningGameUUID;
     public String rawAppList;
     public boolean nvidiaServer;
+    // PlayNow Host: server advertises <PlayNowHost> and whether PlayNow PC is installed
+    public boolean playNowHost;
+    public boolean playNowAvailable;
 
     // VDisplay info
     public boolean vDisplaySupported = false;
@@ -123,6 +126,8 @@ public class ComputerDetails {
     public void update(ComputerDetails details) {
         this.state = details.state;
         this.name = details.name;
+        this.playNowHost = details.playNowHost;
+        this.playNowAvailable = details.playNowAvailable;
         this.uuid = details.uuid;
         this.permission = details.permission;
         if (details.activeAddress != null) {

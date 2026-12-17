@@ -1,0 +1,303 @@
+package com.namulabs.playnow;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
+import android.media.AudioManager;
+import android.os.Build;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import com.limelight.R;
+import com.namulabs.playnow.model.Tile;
+import com.namulabs.playnow.ui.Glyphs;
+import com.namulabs.playnow.ui.TileView;
+
+/**
+ * The first Home press while a game or app is open lands here: a side panel ("deck" mode) or a
+ * centred live card ("vita" mode) with Resume, Home and quick controls. A second Home press goes home.
+ */
+public final class QuickMenu {
+    public interface Listener {
+        void onResumeLast();
+        void onGoHome();
+        void onForgetLast();
+        void onLauncherSettings();
+    }
+
+    private final Activity act;
+    private final Palette pal;
+    private final Listener l;
+    private final float dp;
+    private FrameLayout overlay;
+    private ViewGroup container;
+
+    public QuickMenu(Activity act, Palette pal, Listener l) {
+        this.act = act;
+        this.pal = pal;
+        this.l = l;
+        this.dp = act.getResources().getDisplayMetrics().density;
+    }
+
+    public boolean showing() { return overlay != null; }
+
+    public void hide() {
+        if (overlay == null) return;
+        View o = overlay;
+        overlay = null;
+        o.animate().alpha(0f).setDuration(120).withEndAction(() -> container.removeView(o)).start();
+    }
+
+    /** @param last the last launched tile (may be null) */
+    public void show(ViewGroup container, String mode, Tile last, int battery, boolean tvRemote) {
+        if (overlay != null) container.removeView(overlay);
+        this.container = container;
+        overlay = new FrameLayout(act);
+        overlay.setBackgroundColor(0xA0000000);
+        overlay.setClickable(true);
+        overlay.setOnClickListener(v -> hide());
+
+        boolean vita = Prefs.HOME_VITA.equals(mode);
+        LinearLayout panel = new LinearLayout(act);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setClickable(true);
+        panel.setPadding(px(22), px(20), px(22), px(20));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(pal.card);
+        bg.setCornerRadius(vita ? px(28) : 0);
+        panel.setBackground(bg);
+
+        // Header: status
+        TextView status = text(13, pal.sub);
+        status.setText(battery > 0 ? act.getString(R.string.pn_qm_battery, battery) : "");
+        panel.addView(status);
+
+        // Now playing card
+        if (last != null) {
+            LinearLayout now = new LinearLayout(act);
+            now.setGravity(Gravity.CENTER_VERTICAL);
+            now.setPadding(0, px(12), 0, px(12));
+            TileView.Style st = new TileView.Style();
+            st.w = px(vita ? 120 : 64); st.h = st.w; st.radius = px(vita ? 24 : 14); st.label = TileView.Label.NONE; st.focusScale = 1f;
+            TileView tv = new TileView(act, pal, st);
+            tv.setFocusable(false);
+            tv.bind(last);
+            now.addView(tv);
+            TextView name = text(vita ? 22 : 17, pal.text);
+            name.setTypeface(pal.title);
+            name.setText(last.title);
+            name.setPadding(px(14), 0, 0, 0);
+            now.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            panel.addView(now);
+            panel.addView(button(act.getString(R.string.pn_qm_resume, last.title), 'K', true, v -> { hide(); l.onResumeLast(); }));
+        }
+        panel.addView(button(act.getString(R.string.pn_qm_home), 'H', last == null, v -> { hide(); l.onGoHome(); }));
+
+        // Quick controls
+        LinearLayout quick = new LinearLayout(act);
+        quick.setPadding(0, px(8), 0, px(4));
+        quick.addView(round('W', R.string.pn_qm_wifi, v -> openWifi()));
+        quick.addView(round('B', R.string.pn_qm_bt, v -> start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))));
+        quick.addView(round('N', R.string.pn_qm_notifications, v -> expandNotifications()));
+        quick.addView(round('O', R.string.pn_sec_settings, v -> { hide(); l.onLauncherSettings(); }));
+        quick.addView(round('A', R.string.pn_qm_settings, v -> start(new Intent(Settings.ACTION_SETTINGS))));
+        panel.addView(quick);
+
+        panel.addView(label(R.string.pn_qm_volume));
+        panel.addView(volumeBar());
+        panel.addView(label(R.string.pn_qm_brightness));
+        panel.addView(brightnessBar());
+
+        if (last != null) {
+            TextView forget = text(13, pal.sub);
+            forget.setText("✕  " + act.getString(R.string.pn_qm_close));
+            forget.setPadding(px(4), px(14), 0, px(4));
+            forget.setFocusable(true);
+            forget.setOnClickListener(v -> { hide(); l.onForgetLast(); });
+            panel.addView(forget);
+        }
+        TextView hint = text(12, pal.sub);
+        hint.setSingleLine(false);
+        hint.setText(tvRemote ? act.getString(R.string.pn_tv_remote_hint) : act.getString(R.string.pn_qm_hint));
+        hint.setPadding(px(4), px(12), 0, 0);
+        panel.addView(hint);
+
+        ScrollView sv = new ScrollView(act);
+        sv.addView(panel);
+        FrameLayout.LayoutParams lp;
+        if (vita) {
+            lp = new FrameLayout.LayoutParams(Math.min(px(560), Math.round(act.getResources().getDisplayMetrics().widthPixels * 0.86f)), ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.gravity = Gravity.CENTER;
+            sv.setScaleX(0.92f); sv.setScaleY(0.92f);
+            sv.animate().scaleX(1f).scaleY(1f).setDuration(160).start();
+        } else {
+            lp = new FrameLayout.LayoutParams(px(340), ViewGroup.LayoutParams.MATCH_PARENT);
+            lp.gravity = Gravity.END;
+            sv.setTranslationX(px(340));
+            sv.animate().translationX(0).setDuration(160).start();
+        }
+        overlay.addView(sv, lp);
+        overlay.setAlpha(0f);
+        container.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        overlay.animate().alpha(1f).setDuration(140).start();
+        panel.post(() -> {
+            View first = com.namulabs.playnow.ui.KeyNav.firstFocusable(panel);
+            if (first != null) first.requestFocus();
+        });
+    }
+
+    /** Back / B closes. */
+    public boolean onKey(KeyEvent ev) {
+        if (overlay == null) return false;
+        int c = ev.getKeyCode();
+        if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_BUTTON_B) {
+            if (ev.getAction() == KeyEvent.ACTION_UP) hide();
+            return true;
+        }
+        if (c == KeyEvent.KEYCODE_BUTTON_START || c == KeyEvent.KEYCODE_MENU) {
+            // close on press; the release of the press that opened the menu is ignored
+            if (ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) hide();
+            return true;
+        }
+        return false;
+    }
+
+    private View button(String s, char glyph, boolean primary, View.OnClickListener click) {
+        LinearLayout b = new LinearLayout(act);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding(px(14), px(12), px(14), px(12));
+        b.setFocusable(true);
+        b.setClickable(true);
+        ImageView ic = new ImageView(act);
+        ic.setImageDrawable(Glyphs.icon(glyph, primary ? 0xFFFFFFFF : pal.text));
+        b.addView(ic, new LinearLayout.LayoutParams(px(22), px(22)));
+        TextView t = text(16, primary ? 0xFFFFFFFF : pal.text);
+        t.setText(s);
+        t.setPadding(px(12), 0, 0, 0);
+        b.addView(t);
+        GradientDrawable d = primary ? new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{pal.accent, pal.accent2}) : new GradientDrawable();
+        if (!primary) d.setColor(pal.card2);
+        d.setCornerRadius(px(14));
+        b.setBackground(d);
+        b.setOnFocusChangeListener((v, has) -> d.setStroke(has ? px(3) : 0, pal.focus));
+        b.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, px(4), 0, px(4));
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private View round(char glyph, int label, View.OnClickListener click) {
+        ImageView b = new ImageView(act);
+        int p = px(12);
+        b.setPadding(p, p, p, p);
+        b.setImageDrawable(Glyphs.icon(glyph, pal.text));
+        b.setContentDescription(act.getString(label));
+        b.setFocusable(true);
+        b.setClickable(true);
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(pal.card2);
+        b.setBackground(d);
+        b.setOnFocusChangeListener((v, has) -> d.setStroke(has ? px(3) : 0, pal.focus));
+        b.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(48), px(48));
+        lp.setMargins(0, 0, px(8), 0);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private TextView label(int res) {
+        TextView t = text(13, pal.sub);
+        t.setText(res);
+        t.setPadding(px(4), px(10), 0, 0);
+        return t;
+    }
+
+    private SeekBar volumeBar() {
+        AudioManager am = (AudioManager) act.getSystemService(Context.AUDIO_SERVICE);
+        SeekBar sb = new SeekBar(act);
+        sb.setMax(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        sb.setProgress(am.getStreamVolume(AudioManager.STREAM_MUSIC));
+        sb.setKeyProgressIncrement(1);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int v, boolean user) { if (user) am.setStreamVolume(AudioManager.STREAM_MUSIC, v, AudioManager.FLAG_PLAY_SOUND); }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+        return sb;
+    }
+
+    private SeekBar brightnessBar() {
+        SeekBar sb = new SeekBar(act);
+        sb.setMax(255);
+        sb.setKeyProgressIncrement(16);
+        try { sb.setProgress(Settings.System.getInt(act.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS)); } catch (Exception ignored) {}
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            boolean asked;
+            @Override public void onProgressChanged(SeekBar s, int v, boolean user) {
+                if (!user) return;
+                if (Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(act)) {
+                    if (!asked) {
+                        asked = true;
+                        start(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:" + act.getPackageName())));
+                    }
+                    return;
+                }
+                try {
+                    Settings.System.putInt(act.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                    Settings.System.putInt(act.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, Math.max(4, v));
+                } catch (Exception ignored) {}
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+        return sb;
+    }
+
+    private void openWifi() {
+        if (Build.VERSION.SDK_INT >= 29) start(new Intent(Settings.Panel.ACTION_WIFI));
+        else start(new Intent(Settings.ACTION_WIFI_SETTINGS));
+    }
+
+    /** Pull down the notification shade (works on most devices; falls back to notification settings). */
+    @SuppressWarnings({"WrongConstant", "JavaReflectionMemberAccess"})
+    private void expandNotifications() {
+        try {
+            Object sb = act.getSystemService("statusbar");
+            sb.getClass().getMethod("expandNotificationsPanel").invoke(sb);
+            hide();
+        } catch (Throwable t) {
+            Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            i.putExtra(Settings.EXTRA_APP_PACKAGE, act.getPackageName());
+            start(i);
+        }
+    }
+
+    private void start(Intent i) {
+        try { act.startActivity(i); } catch (Exception e) {
+            try { act.startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {}
+        }
+    }
+
+    private TextView text(float sp, int color) {
+        TextView t = new TextView(act);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    private int px(float v) { return Math.round(v * dp); }
+}
