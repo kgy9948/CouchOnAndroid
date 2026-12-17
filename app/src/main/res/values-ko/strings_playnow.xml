@@ -261,4 +261,9 @@
     <string name="pn_motion_big">빅 스크린 (빠르고 평평 · 빛나는 포커스)</string>
     <string name="pn_motion_console">콘솔 (타일 들어올림 · 확대 · 시작 화면)</string>
     <string name="pn_motion_off">끔</string>
+    <string name="pn_exit_title">PlayNow 종료 (일반 홈으로)</string>
+    <string name="pn_exit_switch">%1$s(으)로 완전히 돌아가기</string>
+    <string name="pn_exit_once">%1$s 이번만 열기</string>
+    <string name="pn_exit_phone_home">휴대폰 기본 홈</string>
+    <string name="pn_exit_hint">여기서 휴대폰 홈 앱을 고르세요. 나중에 PlayNow를 다시 고를 수 있어요.</string>
 </resources>

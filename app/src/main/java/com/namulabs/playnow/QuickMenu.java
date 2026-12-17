@@ -102,6 +102,7 @@ public final class QuickMenu {
             panel.addView(button(act.getString(R.string.pn_qm_resume, last.title), 'K', true, v -> { hide(); l.onResumeLast(); }));
         }
         panel.addView(button(act.getString(R.string.pn_qm_home), 'H', last == null, v -> { hide(); l.onGoHome(); }));
+        panel.addView(button(act.getString(R.string.pn_exit_title), 'X', false, v -> { hide(); ExitHome.show(act); }));
 
         // Quick controls
         LinearLayout quick = new LinearLayout(act);

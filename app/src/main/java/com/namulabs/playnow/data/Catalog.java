@@ -260,6 +260,7 @@ public final class Catalog implements StreamSource.Listener {
         addSetting(set, "set:battery", R.string.pn_set_battery, 'P');
         addSetting(set, "set:home_app", R.string.pn_set_make_default, 'H');
         addSetting(set, "set:android", R.string.pn_set_android_settings, 'A');
+        addSetting(set, "set:exit", R.string.pn_exit_title, 'X');
         put(set);
 
         if (listener != null) listener.onCatalogChanged();

@@ -267,4 +267,9 @@
     <string name="pn_motion_big">Big screen (quick, flat, glowing focus)</string>
     <string name="pn_motion_console">Console (tiles lift, zoom, splash screen)</string>
     <string name="pn_motion_off">Off</string>
+    <string name="pn_exit_title">Exit PlayNow (normal home)</string>
+    <string name="pn_exit_switch">Switch back to %1$s (stay there)</string>
+    <string name="pn_exit_once">Open %1$s just this once</string>
+    <string name="pn_exit_phone_home">the phone\'s home screen</string>
+    <string name="pn_exit_hint">Choose your phone\'s home app here. You can pick PlayNow again any time.</string>
 </resources>

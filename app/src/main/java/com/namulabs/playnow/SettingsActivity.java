@@ -78,6 +78,7 @@ public class SettingsActivity extends SettingsBase {
         header(R.string.pn_set_android);
         row(getString(R.string.pn_sys_title), null, v -> startActivity(new Intent(this, SystemSettingsActivity.class)));
         link(R.string.pn_set_android_settings, new Intent(Settings.ACTION_SETTINGS));
+        row(getString(R.string.pn_exit_title), null, v -> ExitHome.show(this));
 
         header(R.string.pn_upd_title);
         row(getString(R.string.pn_upd_version), () -> "v" + Updater.current(), v -> {});
