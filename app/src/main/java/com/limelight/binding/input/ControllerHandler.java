@@ -2469,6 +2469,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return (keyCode == REMAP_CONSUME);
         }
 
+        // PlayNow: button remapping per controller model (Settings > Controllers)
+        keyCode = com.namulabs.playnow.PadMap.map(activityContext, context.vendorId, context.productId, context.name, keyCode);
+        if (keyCode == com.namulabs.playnow.PadMap.DISABLED) {
+            return true;
+        }
+
         if (prefConfig.flipFaceButtons) {
             keyCode = handleFlipFaceButtons(keyCode);
         }
@@ -2714,6 +2720,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         int keyCode = handleRemapping(context, event);
         if (keyCode < 0) {
             return (keyCode == REMAP_CONSUME);
+        }
+
+        // PlayNow: button remapping per controller model (Settings > Controllers)
+        keyCode = com.namulabs.playnow.PadMap.map(activityContext, context.vendorId, context.productId, context.name, keyCode);
+        if (keyCode == com.namulabs.playnow.PadMap.DISABLED) {
+            return true;
         }
 
         if (prefConfig.flipFaceButtons) {

@@ -263,6 +263,7 @@ public final class Catalog implements StreamSource.Listener {
         addSetting(set, "set:stream", R.string.pn_set_stream_settings, 'V');
         addSetting(set, "set:wifi", R.string.pn_set_wifi, 'W');
         addSetting(set, "set:bt", R.string.pn_set_bt, 'B');
+        addSetting(set, "set:pads", R.string.pn_pad_title, 'G');
         addSetting(set, "set:display", R.string.pn_set_display, 'D');
         addSetting(set, "set:sound", R.string.pn_set_sound, 'S');
         addSetting(set, "set:battery", R.string.pn_set_battery, 'P');

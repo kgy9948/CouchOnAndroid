@@ -211,7 +211,14 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     private Skin activeSkin() { return second != null && second.isTv() && second.skin() != null ? second.skin() : skin; }
 
     // ── Controller ──
+    private boolean remapping;
+
     @Override public boolean dispatchKeyEvent(KeyEvent ev) {
+        if (!remapping) {   // controller button remapping (Settings > Controllers)
+            KeyEvent m = PadMap.remap(this, ev);
+            if (m == null) return true;
+            if (m != ev) { remapping = true; try { return dispatchKeyEvent(m); } finally { remapping = false; } }
+        }
         if (quickMenu.onKey(ev)) return true;
         if (quickMenu.showing()) return super.dispatchKeyEvent(ev);
         int code = ev.getKeyCode();
@@ -614,6 +621,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             case "set:battery": i = new Intent(Intent.ACTION_POWER_USAGE_SUMMARY); break;
             case "set:home_app": i = new Intent(Settings.ACTION_HOME_SETTINGS); break;
             case "set:android": i = new Intent(this, SystemSettingsActivity.class); break;
+            case "set:pads": openingOwn = true; i = new Intent(this, ControllersActivity.class); break;
             case "set:exit": ExitHome.show(this); return;
         }
         if (i == null) return;

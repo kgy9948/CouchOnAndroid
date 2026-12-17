@@ -32,7 +32,12 @@ public class TileAdapter extends RecyclerView.Adapter<TileAdapter.Holder> {
         setHasStableIds(true);
     }
 
+    private RecyclerView rv;
+    @Override public void onAttachedToRecyclerView(RecyclerView r) { rv = r; }
+    @Override public void onDetachedFromRecyclerView(RecyclerView r) { if (rv == r) rv = null; }
+
     public void submit(List<Tile> list) {
+        if (rv != null && rv.isComputingLayout()) { List<Tile> copy = new java.util.ArrayList<>(list); rv.post(() -> submit(copy)); return; }
         items = new ArrayList<>(list);
         notifyDataSetChanged();
     }

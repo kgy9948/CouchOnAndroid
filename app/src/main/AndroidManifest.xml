@@ -150,6 +150,13 @@
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout" />
         <activity
             android:screenOrientation="sensorLandscape"
+            android:name="com.namulabs.playnow.ControllersActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:theme="@style/PlayNow.Settings"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout" />
+        <activity
+            android:screenOrientation="sensorLandscape"
             android:name="com.namulabs.playnow.SetupActivity"
             android:exported="false"
             android:resizeableActivity="true"

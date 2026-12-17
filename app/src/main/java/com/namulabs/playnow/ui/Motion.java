@@ -1,6 +1,10 @@
 package com.namulabs.playnow.ui;
 
 import android.animation.Animator;
+import android.graphics.Paint;
+import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.animation.ValueAnimator;
 import android.animation.AnimatorListenerAdapter;
 import android.app.Activity;
 import android.content.Context;
@@ -108,34 +112,89 @@ public final class Motion {
     // ───────────────────────── Transitions ─────────────────────────
 
     /** Section change (LB / RB, tabs): old page out, {@code swap} replaces the content, new page in. */
-    public static void section(View root, int dir, Runnable swap) {
-        Object pending = root.getTag(TAG_SWAP);
-        root.setTag(TAG_SWAP, null);
-        root.animate().cancel();
+    /**
+     * Seamless section switch: only the content area moves. The old content is captured as a picture that slides /
+     * fades away on top while the new content comes in underneath at the same time, so the header, tabs and
+     * background never blink and there is no empty frame.
+     */
+    public static void section(View content, int dir, Runnable swap) {
+        Object pending = content.getTag(TAG_SWAP);   // a switch still running: finish it at once
+        content.setTag(TAG_SWAP, null);
         if (pending instanceof Runnable) ((Runnable) pending).run();
-        if (!on() || !root.isLaidOut()) { reset(root); swap.run(); return; }
-        root.setTag(TAG_SWAP, swap);
-        float dp = root.getResources().getDisplayMetrics().density, w = root.getWidth();
-        Runnable in;
+        content.animate().cancel();
+        reset(content);
+        if (!on() || !content.isLaidOut() || content.getWidth() == 0 || !(content.getParent() instanceof ViewGroup)) { swap.run(); return; }
+        ViewGroup parent = (ViewGroup) content.getParent();
+        Bitmap snap;
+        try {
+            snap = Bitmap.createBitmap(content.getWidth(), content.getHeight(), Bitmap.Config.ARGB_8888);
+            content.draw(new Canvas(snap));
+        } catch (Throwable e) { swap.run(); return; }
+        Ghost ghost = new Ghost(snap, content.getLeft(), content.getTop());
+        parent.getOverlay().add(ghost);
+        float dp = content.getResources().getDisplayMetrics().density, w = content.getWidth();
+        float dist; long dur; Interpolator ease; boolean zoom = false;
         switch (style) {
-            case BIG:
-                root.animate().translationX(-dir * w * 0.08f).alpha(0f).setDuration(110).setInterpolator(new AccelerateInterpolator());
-                in = () -> { root.setTranslationX(dir * w * 0.12f); root.animate().translationX(0).alpha(1f).setDuration(240).setInterpolator(EMPHASIS).start(); };
-                break;
-            case CONSOLE:
-                root.animate().scaleX(0.94f).scaleY(0.94f).alpha(0f).setDuration(120).setInterpolator(new AccelerateInterpolator());
-                in = () -> { root.setScaleX(1.06f); root.setScaleY(1.06f); root.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(260).setInterpolator(new DecelerateInterpolator(2f)).start(); };
-                break;
-            default:
-                root.animate().translationX(-dir * 24 * dp).alpha(0f).setDuration(90).setInterpolator(new AccelerateInterpolator());
-                in = () -> { root.setTranslationX(dir * 48 * dp); root.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new DecelerateInterpolator(1.6f)).start(); };
+            case BIG: dist = w * 0.10f; dur = 280; ease = EMPHASIS; break;
+            case CONSOLE: dist = 0; dur = 260; ease = new DecelerateInterpolator(2f); zoom = true; break;
+            default: dist = 40 * dp; dur = 240; ease = new DecelerateInterpolator(1.8f);
         }
-        root.animate().withEndAction(() -> {
-            if (root.getTag(TAG_SWAP) != swap) return;
-            root.setTag(TAG_SWAP, null);
-            swap.run();
-            in.run();
-        }).start();
+        swap.run();
+        ValueAnimator va = ValueAnimator.ofFloat(0f, 1f).setDuration(dur);
+        va.setInterpolator(ease);
+        boolean z = zoom;
+        Runnable finish = () -> {
+            va.removeAllUpdateListeners();
+            va.cancel();
+            parent.getOverlay().remove(ghost);
+            snap.recycle();
+            reset(content);
+        };
+        content.setTag(TAG_SWAP, finish);
+        content.setAlpha(0f);
+        va.addUpdateListener(an -> {
+            float f = (float) an.getAnimatedValue();
+            float out = Math.min(1f, f / 0.6f);   // the old picture leaves a little faster
+            ghost.set(-dir * dist * f, z ? 1f - 0.04f * f : 1f, (int) (255 * (1f - out)));
+            content.setTranslationX(dir * dist * (1f - f));
+            if (z) { float sc = 1.04f - 0.04f * f; content.setScaleX(sc); content.setScaleY(sc); }
+            content.setAlpha(f);
+        });
+        va.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator an) {
+                if (content.getTag(TAG_SWAP) == finish) { content.setTag(TAG_SWAP, null); finish.run(); }
+            }
+        });
+        va.start();
+    }
+
+    /** The old content's picture, clipped to where it was, moved / scaled / faded by {@link #section}. */
+    private static final class Ghost extends Drawable {
+        private final Bitmap bmp;
+        private final int x, y;
+        private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private float dx, scale = 1f;
+
+        Ghost(Bitmap bmp, int x, int y) {
+            this.bmp = bmp; this.x = x; this.y = y;
+            setBounds(x, y, x + bmp.getWidth(), y + bmp.getHeight());
+        }
+
+        void set(float dx, float scale, int alpha) { this.dx = dx; this.scale = scale; paint.setAlpha(alpha); invalidateSelf(); }
+
+        @Override public void draw(Canvas c) {
+            if (bmp.isRecycled()) return;
+            c.save();
+            c.clipRect(getBounds());
+            c.translate(x + dx, y);
+            c.scale(scale, scale, bmp.getWidth() / 2f, bmp.getHeight() / 2f);
+            c.drawBitmap(bmp, 0, 0, paint);
+            c.restore();
+        }
+
+        @Override public void setAlpha(int a) { paint.setAlpha(a); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { paint.setColorFilter(cf); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     private static void reset(View v) {

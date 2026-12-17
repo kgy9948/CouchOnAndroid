@@ -111,13 +111,16 @@ public abstract class Skin implements TileAdapter.Callbacks {
         int dir = indexOf(secs, id) >= indexOf(secs, sectionId) ? 1 : -1;
         sectionId = id;   // so quick repeated LB / RB keep counting from the newest section
         com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.MOVE);
-        com.namulabs.playnow.ui.Motion.section(root, dir, () -> applySection(id));
+        com.namulabs.playnow.ui.Motion.section(content(), dir, () -> applySection(id));
     }
 
     /** Actually show a section (no animation). */
     protected void applySection(String id) { sectionId = id; update(); }
 
     protected View root;
+
+    /** The part of the screen that changes with the section (the rest stays still while switching). */
+    protected View content() { return root; }
 
     /** Builds the root view and remembers it for transitions. */
     public final View build(ViewGroup parent) { root = create(parent); return root; }

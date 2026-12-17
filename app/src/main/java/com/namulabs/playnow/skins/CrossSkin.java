@@ -73,6 +73,8 @@ public class CrossSkin extends Skin {
         return col;
     }
 
+    @Override protected View content() { View v = row; return v != null ? v : root; }
+
     @Override public void update() {
         if (adapter == null) return;
         clock.setText(status());

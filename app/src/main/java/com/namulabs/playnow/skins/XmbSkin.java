@@ -67,6 +67,8 @@ public class XmbSkin extends Skin {
         return root;
     }
 
+    @Override protected View content() { View v = list; return v != null ? v : root; }
+
     @Override public void update() {
         if (bar == null) return;
         clock.setText(status());

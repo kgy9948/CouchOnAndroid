@@ -100,6 +100,8 @@ public class PlayNowSkin extends Skin {
         }
     }
 
+    @Override protected View content() { View v = body; return v != null ? v : root; }
+
     @Override public void update() {
         if (tabs == null) return;
         drawTabs();

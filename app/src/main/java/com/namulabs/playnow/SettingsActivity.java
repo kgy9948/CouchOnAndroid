@@ -61,6 +61,9 @@ public class SettingsActivity extends SettingsBase {
         choice(R.string.pn_set_display_role, new String[]{getString(R.string.pn_display_auto), getString(R.string.pn_display_dual), getString(R.string.pn_display_tv), getString(R.string.pn_display_off)},
                 new String[]{Prefs.DISPLAY_AUTO, Prefs.DISPLAY_DUAL, Prefs.DISPLAY_TV, Prefs.DISPLAY_OFF}, prefs::displayRole, prefs::displayRole);
 
+        header(R.string.pn_pad_title);
+        link(R.string.pn_pad_open, new Intent(this, ControllersActivity.class));
+
         header(R.string.pn_set_stream);
         toggle(R.string.pn_set_auto_connect, prefs::autoConnect, prefs::autoConnect);
         link(R.string.pn_set_stream_settings, new Intent(this, StreamSettingsActivity.class));

@@ -85,6 +85,8 @@ public class BubbleSkin extends Skin {
         return root;
     }
 
+    @Override protected View content() { View v = grid; return v != null ? v : root; }
+
     @Override public void update() {
         if (adapter == null) return;
         clock.setText(status());

@@ -104,6 +104,8 @@ public class ClaudeSkin extends Skin {
         return ctx.getString(h < 12 && h >= 5 ? R.string.pn_greeting_morning : h < 18 && h >= 12 ? R.string.pn_greeting_afternoon : R.string.pn_greeting_evening);
     }
 
+    @Override protected View content() { View v = list; return v != null ? v : root; }
+
     @Override public void update() {
         if (adapter == null) return;
         tick();
@@ -158,7 +160,8 @@ public class ClaudeSkin extends Skin {
         if (home) prompt.setText(l.isEmpty() ? ctx.getString(R.string.pn_empty_recent) : ctx.getString(R.string.pn_claude_prompt));
         else if (l.isEmpty()) prompt.setText(Section.STREAM.equals(sectionId) ? R.string.pn_empty_stream : R.string.pn_empty_games);
         else prompt.setText(l.size() + "");
-        adapter.submit(tiles(sectionId));
+        if (list.isComputingLayout()) list.post(() -> adapter.submit(tiles(sectionId)));   // focus moved during a layout pass
+        else adapter.submit(tiles(sectionId));
     }
 
     private void focusList() { focusIn(list); }

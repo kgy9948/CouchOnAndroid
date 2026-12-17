@@ -92,6 +92,8 @@ public class HubSkin extends Skin {
         return root;
     }
 
+    @Override protected View content() { View v = (View) heroRv.getParent().getParent(); return v != null ? v : root; }
+
     @Override public void update() {
         if (tabs == null) return;
         clock.setText(status());

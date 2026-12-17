@@ -42,7 +42,16 @@ public class ListAdapter extends RecyclerView.Adapter<ListAdapter.Holder> {
 
     public void setKeyHook(KeyHook k) { keyHook = k; }
 
-    public void submit(List<Tile> l) { items = new ArrayList<>(l); notifyDataSetChanged(); }
+    private RecyclerView rv;
+    @Override public void onAttachedToRecyclerView(RecyclerView r) { rv = r; }
+    @Override public void onDetachedFromRecyclerView(RecyclerView r) { if (rv == r) rv = null; }
+
+    public void submit(List<Tile> l) {
+        List<Tile> copy = new ArrayList<>(l);
+        if (rv != null && rv.isComputingLayout()) { rv.post(() -> submit(copy)); return; }   // e.g. focus moved during a layout pass
+        items = copy;
+        notifyDataSetChanged();
+    }
 
     @Override public long getItemId(int p) { return items.get(p).id.hashCode(); }
 

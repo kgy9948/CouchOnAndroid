@@ -90,6 +90,8 @@ public class CompactSkin extends Skin {
         return root;
     }
 
+    @Override protected View content() { View v = (View) wide.getParent(); return v != null ? v : root; }
+
     @Override public void update() {
         if (rail == null) return;
         clock.setText(status());

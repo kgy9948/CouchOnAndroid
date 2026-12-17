@@ -107,7 +107,14 @@ public abstract class SettingsBase extends Activity {
 
     protected void refresh() { for (Runnable r : refreshers) r.run(); }
 
+    private boolean remapping;
+
     @Override public boolean dispatchKeyEvent(KeyEvent ev) {
+        if (!remapping) {   // controller button remapping (Settings > Controllers)
+            KeyEvent m = PadMap.remap(this, ev);
+            if (m == null) return true;
+            if (m != ev) { remapping = true; try { return dispatchKeyEvent(m); } finally { remapping = false; } }
+        }
         if (ev.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B) {
             if (ev.getAction() == KeyEvent.ACTION_UP) finish();
             return true;
@@ -124,9 +131,11 @@ public abstract class SettingsBase extends Activity {
     }
 
     // ── building blocks ──
-    protected void header(int res) {
+    protected void header(int res) { header(getString(res)); }
+
+    protected void header(String text) {
         TextView t = new TextView(this);
-        t.setText(res);
+        t.setText(text);
         t.setTextSize(13);
         t.setAllCaps(true);
         t.setLetterSpacing(0.08f);
