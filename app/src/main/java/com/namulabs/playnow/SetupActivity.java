@@ -50,6 +50,10 @@ public class SetupActivity extends SettingsBase {
                 row(getString(R.string.pn_set_boot_preview), null, v -> com.namulabs.playnow.ui.BootView.play(this, prefs.skin(), Palette.of(prefs.skin(), prefs.dark(this)), true));
                 break;
             case 1:
+                header(R.string.pn_setup_mode);
+                choice(R.string.pn_setup_mode, new String[]{getString(R.string.pn_setup_mode_play), getString(R.string.pn_setup_mode_droid)},
+                        new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, prefs::launcherMode);
+                note(getString(R.string.pn_setup_mode_note));
                 note(getString(R.string.pn_setup_home_note));
                 row(getString(R.string.pn_perm_home), () -> getString(Permissions.isHome(this) ? R.string.pn_perm_ok : R.string.pn_perm_tap), v -> Permissions.requestHome(this));
                 header(R.string.pn_setup_screen);
@@ -64,7 +68,7 @@ public class SetupActivity extends SettingsBase {
             case 3:
                 note(getString(R.string.pn_setup_pc_note));
                 row(getString(R.string.pn_setup_pc_find), null, v -> { prefs.setupOpenStream(true); finishSetup(); });
-                row(getString(R.string.pn_setup_pc_manual), null, v -> startActivity(new Intent(this, AddComputerManually.class)));
+                row(getString(R.string.pn_setup_pc_manual), null, v -> AddPcSheet.show(this, null, d -> android.widget.Toast.makeText(this, R.string.pn_addpc_added, android.widget.Toast.LENGTH_SHORT).show()));
                 link(R.string.pn_setup_pc_get, new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/kgy9948/PlayNow/releases")));
                 toggle(R.string.pn_now_toggle, prefs::nowControl, prefs::nowControl);
                 break;

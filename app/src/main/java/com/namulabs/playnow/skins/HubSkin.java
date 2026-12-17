@@ -87,6 +87,7 @@ public class HubSkin extends Skin {
         TextView hint = text(12, pal.sub, null);
         hint.setPadding(px(40), 0, 0, px(12));
         hint.setText("Ⓐ " + ctx.getString(R.string.pn_open) + "    ☰ " + ctx.getString(R.string.pn_details) + "    LB / RB  ⇄");
+        if (!new com.namulabs.playnow.Prefs(ctx).buttonHints()) hint.setVisibility(android.view.View.GONE);
         root.addView(hint);
         update();
         return root;

@@ -62,6 +62,7 @@ public final class Permissions {
         if (Build.VERSION.SDK_INT >= 23) row.add(R.string.pn_perm_dnd, () -> state(a, canDnd(a)), () -> grantDnd(a));
         if (Build.VERSION.SDK_INT >= 26) row.add(R.string.pn_perm_install, () -> state(a, canInstall(a)), () -> grantInstall(a));
         row.add(R.string.pn_perm_home, () -> state(a, isHome(a)), () -> requestHome(a));
+        row.add(R.string.pn_perm_usage, () -> state(a, Recents.usageAllowed(a)), () -> open(a, new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
     }
 
     private static String state(Context c, boolean ok) { return c.getString(ok ? R.string.pn_perm_ok : R.string.pn_perm_tap); }

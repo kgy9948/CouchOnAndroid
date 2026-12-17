@@ -28,6 +28,11 @@ public class SettingsActivity extends SettingsBase {
         catalog = new Catalog(this);
 
         header(R.string.pn_set_look);
+        toggle(R.string.pn_set_hints, prefs::buttonHints, prefs::buttonHints);
+        String[] sc = {"80", "90", "100", "110", "125", "140", "150"};
+        String[] scl = new String[sc.length];
+        for (int i = 0; i < sc.length; i++) scl[i] = sc[i] + "%" + ("100".equals(sc[i]) ? " · " + getString(R.string.pn_scale_default) : "");
+        choice(R.string.pn_set_scale, scl, sc, () -> String.valueOf(prefs.uiScale()), v -> { prefs.uiScale(Integer.parseInt(v)); recreate(); });
         String[] skinLabels = new String[Prefs.SKINS.size()];
         for (int i = 0; i < skinLabels.length; i++) skinLabels[i] = getString(Skin.labelOf(Prefs.SKINS.get(i)));
         choice(R.string.pn_set_theme, new String[]{getString(R.string.pn_theme_dark), getString(R.string.pn_theme_light), getString(R.string.pn_theme_auto),
@@ -51,6 +56,14 @@ public class SettingsActivity extends SettingsBase {
                 new String[]{getString(R.string.pn_motion_playnow), getString(R.string.pn_motion_big), getString(R.string.pn_motion_console), getString(R.string.pn_motion_off)},
                 new String[]{"playnow", "bigscreen", "console", "off"}, prefs::motion,
                 v -> { prefs.motion(v); com.namulabs.playnow.ui.Motion.init(this, v); });
+        choice(R.string.pn_set_fps, new String[]{getString(R.string.pn_fps_auto, maxHz()), "30", "60", "90", "120"},
+                new String[]{"0", "30", "60", "90", "120"}, () -> String.valueOf(prefs.uiFps()),
+                v -> { prefs.uiFps(Integer.parseInt(v)); com.namulabs.playnow.ui.Bars.frameRate(getWindow(), prefs.uiFps()); });
+
+        header(R.string.pn_ls_title);
+        choice(R.string.pn_ls_mode, new String[]{getString(R.string.pn_droid_to_play), getString(R.string.pn_droid_to_droid)},
+                new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, prefs::launcherMode);
+        row(getString(R.string.pn_ls_title) + "  ›", null, v -> startActivity(new android.content.Intent(this, LauncherSettingsActivity.class)));
 
         header(R.string.pn_set_home);
         choice(R.string.pn_set_home_mode, new String[]{getString(R.string.pn_home_deck), getString(R.string.pn_home_vita), getString(R.string.pn_home_off)},
@@ -60,6 +73,34 @@ public class SettingsActivity extends SettingsBase {
         header(R.string.pn_set_displays);
         choice(R.string.pn_set_display_role, new String[]{getString(R.string.pn_display_auto), getString(R.string.pn_display_dual), getString(R.string.pn_display_tv), getString(R.string.pn_display_off)},
                 new String[]{Prefs.DISPLAY_AUTO, Prefs.DISPLAY_DUAL, Prefs.DISPLAY_TV, Prefs.DISPLAY_OFF}, prefs::displayRole, prefs::displayRole);
+        {   // which display, when there are several
+            android.hardware.display.DisplayManager dm = (android.hardware.display.DisplayManager) getSystemService(DISPLAY_SERVICE);
+            java.util.List<String> names = new java.util.ArrayList<>(), vals = new java.util.ArrayList<>();
+            names.add(getString(R.string.pn_d2_first)); vals.add("");
+            for (android.view.Display d : dm.getDisplays(android.hardware.display.DisplayManager.DISPLAY_CATEGORY_PRESENTATION))
+                if (d.getDisplayId() != android.view.Display.DEFAULT_DISPLAY) {
+                    android.graphics.Point sz = new android.graphics.Point(); d.getRealSize(sz);
+                    names.add(d.getName() + "  ·  " + sz.x + "×" + sz.y + "  " + Math.round(d.getRefreshRate()) + "Hz"); vals.add(d.getName());
+                }
+            if (!vals.contains(prefs.display2Pick())) { names.add(prefs.display2Pick() + "  (" + getString(R.string.pn_d2_absent) + ")"); vals.add(prefs.display2Pick()); }
+            choice(R.string.pn_d2_pick, names.toArray(new String[0]), vals.toArray(new String[0]), prefs::display2Pick, prefs::display2Pick);
+        }
+        String[] d2s = {"0", "70", "80", "90", "100", "110", "125", "150", "175", "200"};
+        String[] d2l = new String[d2s.length];
+        for (int i = 0; i < d2s.length; i++) d2l[i] = "0".equals(d2s[i]) ? getString(R.string.pn_d2_auto) : d2s[i] + "%";
+        choice(R.string.pn_d2_scale, d2l, d2s, () -> String.valueOf(prefs.display2Scale()), v -> prefs.display2Scale(Integer.parseInt(v)));
+        String[] wd = {"100", "90", "80", "70", "60", "50"};
+        choice(R.string.pn_d2_width, pct(wd), wd, () -> String.valueOf(prefs.display2Width()), v -> prefs.display2Width(Integer.parseInt(v)));
+        String[] mg = {"0", "2", "4", "6", "8", "10"};
+        choice(R.string.pn_d2_margin, pct(mg), mg, () -> String.valueOf(prefs.display2Margin()), v -> prefs.display2Margin(Integer.parseInt(v)));
+        String[] dm2 = {"0", "20", "40", "60"};
+        choice(R.string.pn_d2_dim, pct(dm2), dm2, () -> String.valueOf(prefs.display2Dim()), v -> prefs.display2Dim(Integer.parseInt(v)));
+        choice(R.string.pn_d2_pad, new String[]{getString(R.string.pn_d2_pad_tv), getString(R.string.pn_d2_pad_main)}, new String[]{"tv", "main"}, prefs::display2Pad, prefs::display2Pad);
+        choice(R.string.pn_d2_main, new String[]{getString(R.string.pn_d2_main_remote), getString(R.string.pn_d2_main_blank)}, new String[]{"remote", "blank"}, prefs::display2Main, prefs::display2Main);
+        choice(R.string.pn_d2_companion, new String[]{getString(R.string.pn_d2_comp_info), getString(R.string.pn_d2_comp_blank)}, new String[]{"info", "blank"}, prefs::display2Companion, prefs::display2Companion);
+        toggle(R.string.pn_d2_awake, prefs::display2Awake, prefs::display2Awake);
+        row(R.string.pn_d2_system, null, v -> { try { startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS)); } catch (Exception ignored) {} });
+        note(getString(R.string.pn_d2_note));
 
         header(R.string.pn_pad_title);
         link(R.string.pn_pad_open, new Intent(this, ControllersActivity.class));
@@ -162,5 +203,17 @@ public class SettingsActivity extends SettingsBase {
     @Override protected void onActivityResult(int req, int res, Intent data) {
         if (!LauncherActivity.onTreeResult(this, catalog, req, res, data)) super.onActivityResult(req, res, data);
         refresh();
+    }
+
+    private int maxHz() {
+        float best = 60;
+        try { for (android.view.Display.Mode m : getWindowManager().getDefaultDisplay().getSupportedModes()) best = Math.max(best, m.getRefreshRate()); } catch (Throwable ignored) {}
+        return Math.round(best);
+    }
+
+    private static String[] pct(String[] v) {
+        String[] r = new String[v.length];
+        for (int i = 0; i < v.length; i++) r[i] = v[i] + "%";
+        return r;
     }
 }

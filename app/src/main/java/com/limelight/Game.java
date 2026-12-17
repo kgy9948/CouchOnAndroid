@@ -2009,8 +2009,35 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         return (byte) modifierFlags;
     }
 
+    // PlayNow: Android Back (navigation, not a controller): hold = stream menu, tap twice = stream menu
+    private final android.os.Handler pnBackHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean pnBackLong, pnBackDown;
+    private long pnLastBack;
+    private Toast pnBackToast;
+    private final Runnable pnBackHold = () -> { pnBackLong = true; if (pnBackToast != null) pnBackToast.cancel(); showGameMenu(null); };
+
+    private boolean pnIsNavBack(KeyEvent e) {
+        int src = e.getSource();
+        return e.getKeyCode() == KeyEvent.KEYCODE_BACK
+                && src != InputDevice.SOURCE_MOUSE && src != InputDevice.SOURCE_MOUSE_RELATIVE
+                && !ControllerHandler.isGameControllerDevice(e.getDevice());
+    }
+
+    private void pnShortBack() {
+        if (gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen()) { gameMenuCallbacks.hideMenu(); return; }
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - pnLastBack < 2000) { pnLastBack = 0; if (pnBackToast != null) pnBackToast.cancel(); showGameMenu(null); return; }
+        pnLastBack = now;
+        pnBackToast = Toast.makeText(this, R.string.pn_sm_back_hint, Toast.LENGTH_SHORT);
+        pnBackToast.show();
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (pnIsNavBack(event)) {
+            if (event.getRepeatCount() == 0) { pnBackDown = true; pnBackLong = false; pnBackHandler.postDelayed(pnBackHold, 550); }
+            return true;
+        }
         return handleKeyDown(event) || super.onKeyDown(keyCode, event);
     }
 
@@ -2102,6 +2129,12 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (pnIsNavBack(event)) {
+            pnBackHandler.removeCallbacks(pnBackHold);
+            if (pnBackDown && !pnBackLong && !event.isCanceled()) pnShortBack();
+            pnBackDown = false;
+            return true;
+        }
         return handleKeyUp(event) || super.onKeyUp(keyCode, event);
     }
 
@@ -3228,9 +3261,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                             toggleFullKeyboard();
                             return true;
                         } else if (currentEventTime - fiveFingerDownTime < FIVE_FINGER_TAP_THRESHOLD) {
-                            if(prefConfig.enableBackMenu) {
-                                showGameMenu(null);
-                            }
+                            showGameMenu(null);
                             return true;
                         }
                     }
@@ -3293,9 +3324,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             case MotionEvent.ACTION_UP:
                 long currentEventTime = event.getEventTime();
                 if (pointerCount >= 5 && fiveFingerDownTime > 0 && currentEventTime - fiveFingerDownTime < FIVE_FINGER_TAP_THRESHOLD) {
-                    if(prefConfig.enableBackMenu) {
-                        showGameMenu(null);
-                    }
+                    showGameMenu(null);
                     fiveFingerDownTime = 0;
                     break;
                 } else if (pointerCount == 4 && fourFingerDownTime > 0 && currentEventTime - fourFingerDownTime < FOUR_FINGER_TAP_THRESHOLD) {
@@ -3959,11 +3988,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public void onBackPressed() {
-        if(prefConfig.enableBackMenu){
-            showGameMenu(null);
-            return;
-        }
-        super.onBackPressed();
+        pnShortBack();   // gesture navigation: tap twice opens the stream menu (never leaves the stream by accident)
     }
 
     public void sendExecServerCmd(int cmdId) {

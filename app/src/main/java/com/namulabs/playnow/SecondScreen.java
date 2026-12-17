@@ -55,6 +55,9 @@ public final class SecondScreen extends Presentation {
     }
 
     private final String role;
+    private android.app.Activity owner;
+    /** The activity that handles controller input (remaps, quick menu, stick → d-pad). */
+    public void owner(android.app.Activity a) { owner = a; }
     private final Skin.Host host;
     private final Companion companion;
     private final boolean dark;
@@ -79,21 +82,44 @@ public final class SecondScreen extends Presentation {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        root = new FrameLayout(getContext());
+        Prefs p = host.prefs();
+        Context ctx = scaled(getContext(), p.display2Scale());
+        FrameLayout outer = new FrameLayout(getContext());
+        outer.setBackgroundColor(0xFF000000);
+        root = new FrameLayout(ctx);
         setCancelable(false);
         if (!isTv()) {
             // The companion is touch-only: never take the controller's key focus from the main screen
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
         }
+        if (p.display2Awake()) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (isTv()) {
-            skin = Skin.create(host.prefs().skin(), getContext(), host, dark);
+            skin = Skin.create(p.skin(), ctx, host, dark);
             root.addView(skin.build(root), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            root.post(() -> skin.focusFirst());
-        } else {
-            pal = Palette.of(host.prefs().skin(), dark);
-            root.addView(buildCompanion());
+            // A tap on the phone (touch pad) switches the system to touch mode, which would drop the TV's focus:
+            // keep it, so the controller and the touch pad always move from where you are
+            root.getViewTreeObserver().addOnGlobalLayoutListener(() -> KeyNav.keepFocusInTouchMode(root));
+            root.post(() -> { KeyNav.keepFocusInTouchMode(root); skin.focusFirst(); });
+        } else if (!"blank".equals(p.display2Companion())) {
+            pal = Palette.of(p.skin(), dark);
+            root.addView(buildCompanion(ctx));
         }
-        setContentView(root);
+        // Content width (centered) and a safe margin for TVs that cut the edges
+        DisplayMetrics m = new DisplayMetrics();
+        getDisplay().getRealMetrics(m);
+        int mx = Math.round(m.widthPixels * p.display2Margin() / 100f), my = Math.round(m.heightPixels * p.display2Margin() / 100f);
+        int w = Math.round((m.widthPixels - 2 * mx) * Math.max(40, Math.min(100, p.display2Width())) / 100f);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
+        lp.setMargins(0, my, 0, my);
+        outer.addView(root, lp);
+        if (p.display2Dim() > 0) {
+            View dim = new View(getContext());
+            dim.setBackgroundColor(Math.round(255 * Math.min(80, p.display2Dim()) / 100f) << 24);
+            dim.setClickable(false);
+            dim.setFocusable(false);
+            outer.addView(dim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        setContentView(outer);
     }
 
     public Skin skin() { return skin; }
@@ -116,9 +142,32 @@ public final class SecondScreen extends Presentation {
         nowSub.setText(t.subtitle == null ? "" : t.subtitle);
     }
 
-    /** Keys that reach the TV window directly (it can hold key focus on its display). */
+    /**
+     * A context whose density follows the chosen UI scale. Auto: a large monitor that reports a low density
+     * (so the layout would be very wide) gets a TV-sized layout of about 540 dp on its short side.
+     */
+    private static Context scaled(Context base, int pct) {
+        android.content.res.Configuration cfg = new android.content.res.Configuration(base.getResources().getConfiguration());
+        int dpi = cfg.densityDpi;
+        float k;
+        if (pct > 0) k = pct / 100f;
+        else k = Math.max(1f, Math.min(3f, cfg.smallestScreenWidthDp / 540f));
+        if (Math.abs(k - 1f) < 0.01f) return base;
+        cfg.densityDpi = Math.round(dpi * k);
+        float r = dpi / (float) cfg.densityDpi;
+        cfg.screenWidthDp = Math.round(cfg.screenWidthDp * r);
+        cfg.screenHeightDp = Math.round(cfg.screenHeightDp * r);
+        cfg.smallestScreenWidthDp = Math.round(cfg.smallestScreenWidthDp * r);
+        return new android.view.ContextThemeWrapper(base.createConfigurationContext(cfg), android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen);
+    }
+
+    /** Keys that reach the TV window directly (it takes key focus once it is touched or shown). */
     @Override public boolean dispatchKeyEvent(KeyEvent ev) {
         int c = ev.getKeyCode();
+        // Controller and d-pad: the launcher handles them as if its own window had focus (remaps, quick menu,
+        // global buttons), then forwards navigation back here — so the pad works whichever window has focus.
+        if (isTv() && owner != null && c != KeyEvent.KEYCODE_BACK && (KeyEvent.isGamepadButton(c) || (c >= KeyEvent.KEYCODE_DPAD_UP && c <= KeyEvent.KEYCODE_DPAD_CENTER) || c == KeyEvent.KEYCODE_ENTER))
+            return owner.dispatchKeyEvent(ev);
         if (c == KeyEvent.KEYCODE_BACK) {
             if (ev.getAction() == KeyEvent.ACTION_UP) companion.onGlobalKey(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_B));
             return true;
@@ -143,8 +192,7 @@ public final class SecondScreen extends Presentation {
         return b > 0 ? "   " + b + "%" : "";
     }
 
-    private View buildCompanion() {
-        Context c = getContext();
+    private View buildCompanion(Context c) {
         float dp = c.getResources().getDisplayMetrics().density;
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);

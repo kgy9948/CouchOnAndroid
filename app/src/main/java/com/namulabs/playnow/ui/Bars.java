@@ -15,9 +15,54 @@ public final class Bars {
 
     public static void apply(Window w, Prefs prefs) {
         apply(w, prefs.fillScreen(), prefs.hideStatusBar(), prefs.hideNavBar());
+        frameRate(w, prefs.uiFps());
+    }
+
+    /** Screen frame rate for PlayNow's screens: 0 = the display's highest rate (smooth menus), else the nearest mode at or under it. */
+    public static void frameRate(Window w, int fps) {
+        if (Build.VERSION.SDK_INT < 23) return;
+        try {
+            android.view.Display d = w.getWindowManager().getDefaultDisplay();
+            android.view.Display.Mode cur = d.getMode(), pick = null;
+            for (android.view.Display.Mode m : d.getSupportedModes()) {
+                if (m.getPhysicalWidth() != cur.getPhysicalWidth() || m.getPhysicalHeight() != cur.getPhysicalHeight()) continue;
+                float r = m.getRefreshRate();
+                boolean fits = fps == 0 || r <= fps + 0.5f;
+                if (!fits) continue;
+                if (pick == null || r > pick.getRefreshRate()) pick = m;
+            }
+            if (pick == null) return;
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.preferredDisplayModeId = pick.getModeId();
+            lp.preferredRefreshRate = pick.getRefreshRate();
+            w.setAttributes(lp);
+        } catch (Exception ignored) {}
     }
 
     @SuppressWarnings("deprecation")
+    /** Draw under transparent status / navigation bars (no grey scrim); the content pads itself with the insets. */
+    public static void edgeToEdge(Window w, boolean on) {
+        if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(!on);
+        else {
+            int f = w.getDecorView().getSystemUiVisibility();
+            int e = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            w.getDecorView().setSystemUiVisibility(on ? f | e : f & ~(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION));
+        }
+        if (on) {
+            w.setStatusBarColor(0);
+            w.setNavigationBarColor(0);
+            if (Build.VERSION.SDK_INT >= 29) { w.setNavigationBarContrastEnforced(false); w.setStatusBarContrastEnforced(false); }
+            if (Build.VERSION.SDK_INT >= 28) {
+                WindowManager.LayoutParams lp = w.getAttributes();
+                lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                        : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                w.setAttributes(lp);
+            }
+        } else if (Build.VERSION.SDK_INT >= 29) {
+            w.setNavigationBarContrastEnforced(true);
+        }
+    }
+
     public static void apply(Window w, boolean fill, boolean hideStatus, boolean hideNav) {
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         if (Build.VERSION.SDK_INT >= 28) {

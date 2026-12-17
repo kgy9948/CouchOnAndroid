@@ -16,6 +16,10 @@ import android.os.StatFs;
 import android.provider.Settings;
 import android.text.format.Formatter;
 import android.widget.Toast;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.view.View;
+import android.view.ViewGroup;
 
 import com.limelight.R;
 
@@ -33,6 +37,12 @@ public class SystemSettingsActivity extends SettingsBase {
         audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         ContentResolver cr = getContentResolver();
 
+        // ---- Guidance: with the permission PlayNow changes things itself, without it each item opens Android's own screen
+        banner(R.string.pn_sys_banner_write, this::writeOk,
+                () -> open(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + getPackageName()))));
+        if (Build.VERSION.SDK_INT >= 23) banner(R.string.pn_sys_banner_dnd, this::dndOk,
+                () -> open(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)));
+
         // ---- Permissions PlayNow needs to change settings itself
         header(R.string.pn_perm_title);
         Permissions.rows(this, (title, state, grant) -> row(getString(title), state::get, v -> grant.run()));
@@ -47,26 +57,26 @@ public class SystemSettingsActivity extends SettingsBase {
         header(R.string.pn_sys_display);
         String[] pct = {"10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"};
         String[] pctV = {"10", "20", "30", "40", "50", "60", "70", "80", "90", "100"};
-        choice(R.string.pn_sys_brightness, pct, pctV, this::brightnessPct, v -> {
-            if (!canWrite()) return;
+        Intent display = new Intent(Settings.ACTION_DISPLAY_SETTINGS);
+        gatedChoice(R.string.pn_sys_brightness, pct, pctV, this::brightnessPct, v -> {
             Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, Math.max(3, Math.round(Integer.parseInt(v) * 255 / 100f)));
-        });
-        toggle(R.string.pn_sys_auto_brightness,
+        }, this::writeOk, display);
+        gatedToggle(R.string.pn_sys_auto_brightness,
                 () -> sysInt(Settings.System.SCREEN_BRIGHTNESS_MODE, 0) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
-                v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, v ? 1 : 0); });
-        choice(R.string.pn_sys_timeout,
+                v -> Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, v ? 1 : 0), this::writeOk, display);
+        gatedChoice(R.string.pn_sys_timeout,
                 new String[]{"15 s", "30 s", "1 min", "2 min", "5 min", "10 min", "30 min"},
                 new String[]{"15000", "30000", "60000", "120000", "300000", "600000", "1800000"},
                 () -> String.valueOf(sysInt(Settings.System.SCREEN_OFF_TIMEOUT, 30000)),
-                v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.SCREEN_OFF_TIMEOUT, Integer.parseInt(v)); });
-        choice(R.string.pn_sys_font,
+                v -> Settings.System.putInt(cr, Settings.System.SCREEN_OFF_TIMEOUT, Integer.parseInt(v)), this::writeOk, display);
+        gatedChoice(R.string.pn_sys_font,
                 new String[]{"85%", "100%", "115%", "130%"}, new String[]{"0.85", "1.0", "1.15", "1.3"},
                 () -> { float f = Settings.System.getFloat(cr, Settings.System.FONT_SCALE, 1f); return f == 1f ? "1.0" : String.valueOf(f); },
-                v -> { if (canWrite()) Settings.System.putFloat(cr, Settings.System.FONT_SCALE, Float.parseFloat(v)); });
-        toggle(R.string.pn_sys_rotate,
+                v -> Settings.System.putFloat(cr, Settings.System.FONT_SCALE, Float.parseFloat(v)), this::writeOk, display);
+        gatedToggle(R.string.pn_sys_rotate,
                 () -> sysInt(Settings.System.ACCELEROMETER_ROTATION, 0) == 1,
-                v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, v ? 1 : 0); });
+                v -> Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, v ? 1 : 0), this::writeOk, display);
         link(R.string.pn_sys_night, new Intent("android.settings.NIGHT_DISPLAY_SETTINGS"));
         link(R.string.pn_set_display, new Intent(Settings.ACTION_DISPLAY_SETTINGS));
 
@@ -78,33 +88,23 @@ public class SystemSettingsActivity extends SettingsBase {
         volume(R.string.pn_sys_vol_alarm, AudioManager.STREAM_ALARM);
         if (Build.VERSION.SDK_INT >= 23) {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            toggle(R.string.pn_sys_dnd,
+            gatedToggle(R.string.pn_sys_dnd,
                     () -> nm.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL,
-                    v -> {
-                        if (!nm.isNotificationPolicyAccessGranted()) {
-                            Toast.makeText(this, R.string.pn_sys_need_dnd, Toast.LENGTH_LONG).show();
-                            open(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
-                            return;
-                        }
-                        nm.setInterruptionFilter(v ? NotificationManager.INTERRUPTION_FILTER_PRIORITY : NotificationManager.INTERRUPTION_FILTER_ALL);
-                    });
+                    v -> nm.setInterruptionFilter(v ? NotificationManager.INTERRUPTION_FILTER_PRIORITY : NotificationManager.INTERRUPTION_FILTER_ALL),
+                    this::dndOk, new Intent("android.settings.ZEN_MODE_SETTINGS"));
         }
-        choice(R.string.pn_sys_ringer,
+        Intent sound = new Intent(Settings.ACTION_SOUND_SETTINGS);
+        gatedChoice(R.string.pn_sys_ringer,
                 new String[]{getString(R.string.pn_sys_ring_normal), getString(R.string.pn_sys_ring_vibrate), getString(R.string.pn_sys_ring_silent)},
                 new String[]{"2", "1", "0"}, () -> String.valueOf(audio.getRingerMode()),
-                v -> {
-                    try { audio.setRingerMode(Integer.parseInt(v)); }
-                    catch (SecurityException e) {
-                        Toast.makeText(this, R.string.pn_sys_need_dnd, Toast.LENGTH_LONG).show();
-                        open(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
-                    }
-                });
-        toggle(R.string.pn_sys_touch_sounds,
+                v -> { try { audio.setRingerMode(Integer.parseInt(v)); } catch (SecurityException e) { open(sound); } },
+                this::dndOk, sound);
+        gatedToggle(R.string.pn_sys_touch_sounds,
                 () -> sysInt(Settings.System.SOUND_EFFECTS_ENABLED, 1) == 1,
-                v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.SOUND_EFFECTS_ENABLED, v ? 1 : 0); });
-        toggle(R.string.pn_sys_haptic,
+                v -> Settings.System.putInt(cr, Settings.System.SOUND_EFFECTS_ENABLED, v ? 1 : 0), this::writeOk, sound);
+        gatedToggle(R.string.pn_sys_haptic,
                 () -> sysInt(Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 1,
-                v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.HAPTIC_FEEDBACK_ENABLED, v ? 1 : 0); });
+                v -> Settings.System.putInt(cr, Settings.System.HAPTIC_FEEDBACK_ENABLED, v ? 1 : 0), this::writeOk, sound);
         link(R.string.pn_set_sound, new Intent(Settings.ACTION_SOUND_SETTINGS));
 
         // ---- Connections
@@ -169,14 +169,89 @@ public class SystemSettingsActivity extends SettingsBase {
         try { return Settings.System.getInt(getContentResolver(), key); } catch (Exception e) { return def; }
     }
 
-    /** Settings.System writes need "Modify system settings"; ask for it once and explain. */
-    private boolean canWrite() {
-        if (Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(this)) {
-            Toast.makeText(this, R.string.pn_sys_need_write, Toast.LENGTH_LONG).show();
-            open(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + getPackageName())));
-            return false;
-        }
-        return true;
+    // ── Special permissions: with them PlayNow changes the setting itself, without them the item opens Android's screen ──
+    private boolean writeOk() { return Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(this); }
+    private boolean dndOk() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm != null && nm.isNotificationPolicyAccessGranted();
+    }
+
+    private interface Check { boolean ok(); }
+
+    /** Card at the top: what the permission changes and a "Give permission" button; gone once granted. */
+    private void banner(int text, Check ok, Runnable grant) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(px(16), px(14), px(16), px(14));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(pal.card2);
+        bg.setStroke(px(1), pal.accent);
+        bg.setCornerRadius(px(14));
+        card.setBackground(bg);
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(14);
+        t.setTextColor(pal.text);
+        card.addView(t);
+        TextView b = new TextView(this);
+        b.setText(R.string.pn_sys_grant);
+        b.setTextSize(15);
+        b.setTextColor(0xFFFFFFFF);
+        b.setPadding(px(18), px(9), px(18), px(9));
+        android.graphics.drawable.GradientDrawable bb = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{pal.accent, pal.accent2});
+        bb.setCornerRadius(px(20));
+        b.setBackground(bb);
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnFocusChangeListener((v, has) -> bb.setStroke(has ? px(3) : 0, pal.focus));
+        b.setOnClickListener(v -> { com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.SELECT); grant.run(); });
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = px(10);
+        card.addView(b, blp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, px(6), 0, px(6));
+        list.addView(card, lp);
+        onRefresh(() -> card.setVisibility(ok.ok() ? View.GONE : View.VISIBLE));
+    }
+
+    /** A choice the app writes itself when allowed; otherwise it shows "Opens in Settings" and opens the Android screen. */
+    private void gatedChoice(int title, String[] labels, String[] values, Getter get, Setter set, Check ok, Intent fallback) {
+        String hint = getString(R.string.pn_sys_opens_settings);
+        row(getString(title), () -> shown(title, labels, values, get.get()) + (ok.ok() ? "" : "  ·  " + hint), v -> {
+            if (!ok.ok()) { open(fallback); return; }
+            int cur = indexOf(values, get.get());
+            dialog().setTitle(title).setSingleChoiceItems(labels, cur, (d, w) -> {
+                d.dismiss();
+                try { set.set(values[w]); } catch (SecurityException e) { open(fallback); }
+                refresh();
+            }).show();
+        });
+    }
+
+    /** Values set elsewhere that are not in the list (e.g. "never" as a screen timeout) shown readably. */
+    private String shown(int title, String[] labels, String[] values, String v) {
+        if (indexOf(values, v) >= 0 || title != R.string.pn_sys_timeout) return labelFor(labels, values, v);
+        try {
+            long ms = Long.parseLong(v);
+            if (ms >= 24L * 3600 * 1000) return getString(R.string.pn_sys_never);
+            return ms >= 60000 ? (ms / 60000) + " min" : (ms / 1000) + " s";
+        } catch (Exception e) { return v; }
+    }
+
+    private void gatedToggle(int title, BoolGetter get, BoolSetter set, Check ok, Intent fallback) {
+        LinearLayout row = toggle(title, get, v -> {
+            if (!ok.ok()) { open(fallback); return; }
+            try { set.set(v); } catch (SecurityException e) { open(fallback); }
+        });
+        TextView h = new TextView(this);
+        h.setText(R.string.pn_sys_opens_settings);
+        h.setTextSize(12);
+        h.setTextColor(pal.sub);
+        h.setPadding(px(8), 0, px(8), 0);
+        row.addView(h, row.getChildCount() - 1);
+        onRefresh(() -> h.setVisibility(ok.ok() ? View.GONE : View.VISIBLE));
     }
 
     private String batteryText() {

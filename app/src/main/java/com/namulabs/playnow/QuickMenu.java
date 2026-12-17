@@ -40,6 +40,7 @@ public final class QuickMenu {
     private final Listener l;
     private final float dp;
     private FrameLayout overlay;
+    private ViewGroup panel;
     private ViewGroup container;
 
     public QuickMenu(Activity act, Palette pal, Listener l) {
@@ -67,12 +68,15 @@ public final class QuickMenu {
         overlay = new FrameLayout(act);
         overlay.setBackgroundColor(0xA0000000);
         overlay.setClickable(true);
+        overlay.setFocusable(false);   // clickable views are focusable by default: keep focus on the menu items
         overlay.setOnClickListener(v -> hide());
 
         boolean vita = Prefs.HOME_VITA.equals(mode);
         LinearLayout panel = new LinearLayout(act);
+        this.panel = panel;
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setClickable(true);
+        panel.setFocusable(false);
         panel.setPadding(px(22), px(20), px(22), px(20));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(pal.card);
@@ -103,7 +107,11 @@ public final class QuickMenu {
             panel.addView(now);
             panel.addView(button(act.getString(R.string.pn_qm_resume, last.title), 'K', true, v -> { hide(); l.onResumeLast(); }));
         }
+        recentRow(panel);
         panel.addView(button(act.getString(R.string.pn_qm_home), 'H', last == null, v -> { hide(); l.onGoHome(); }));
+        boolean droidNow = Prefs.DROID.equals(new Prefs(act).launcherMode());
+        panel.addView(button(act.getString(droidNow ? R.string.pn_droid_to_play : R.string.pn_droid_to_droid), droidNow ? 'G' : 'A', false,
+                v -> { hide(); if (act instanceof LauncherActivity) ((LauncherActivity) act).toggleMode(); }));
         panel.addView(button(act.getString(R.string.pn_exit_title), 'X', false, v -> { hide(); ExitHome.show(act); }));
 
         // Quick controls
@@ -123,7 +131,7 @@ public final class QuickMenu {
 
         if (last != null) {
             TextView forget = text(13, pal.sub);
-            forget.setText("✕  " + act.getString(R.string.pn_qm_close));
+            forget.setText("✕  " + act.getString(R.string.pn_qm_close_app, last.title));
             forget.setPadding(px(4), px(14), 0, px(4));
             forget.setFocusable(true);
             forget.setOnClickListener(v -> { hide(); l.onForgetLast(); });
@@ -153,7 +161,7 @@ public final class QuickMenu {
         overlay.animate().alpha(1f).setDuration(140).start();
         panel.post(() -> {
             View first = com.namulabs.playnow.ui.KeyNav.firstFocusable(panel);
-            if (first != null) first.requestFocus();
+            if (first != null) first.requestFocusFromTouch();   // works even when the screen is in touch mode
         });
     }
 
@@ -170,6 +178,156 @@ public final class QuickMenu {
             if (ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) hide();
             return true;
         }
+        // Gamepad / D-pad / stick (the stick arrives as D-pad keys): move only inside the menu, never to the launcher behind it
+        int dir = c == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : c == KeyEvent.KEYCODE_DPAD_DOWN ? View.FOCUS_DOWN
+                : c == KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : c == KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT : 0;
+        boolean ok = c == KeyEvent.KEYCODE_BUTTON_A || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER;
+        // X / Y on a recent app closes it
+        if ((c == KeyEvent.KEYCODE_BUTTON_X || c == KeyEvent.KEYCODE_BUTTON_Y || c == KeyEvent.KEYCODE_DEL || c == KeyEvent.KEYCODE_FORWARD_DEL)
+                && act.getCurrentFocus() != null && act.getCurrentFocus().getTag() instanceof RecentTag) {
+            if (ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) closeRecent(act.getCurrentFocus());
+            return true;
+        }
+        if (c == KeyEvent.KEYCODE_BUTTON_X || c == KeyEvent.KEYCODE_BUTTON_Y) return true;   // nothing else uses them here
+        if (dir == 0 && !ok) return false;
+        View cur = act.getCurrentFocus();
+        boolean inside = cur != null && isInside(cur);
+        if (!inside) {
+            if (ev.getAction() == KeyEvent.ACTION_DOWN) {
+                View first = com.namulabs.playnow.ui.KeyNav.firstFocusable(panel);
+                if (first != null) first.requestFocusFromTouch();
+            }
+            return true;
+        }
+        if (ok) {
+            if (ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) { com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.SELECT); cur.performClick(); }
+            return true;
+        }
+        // sliders take left / right themselves
+        if (cur instanceof android.widget.SeekBar && (dir == View.FOCUS_LEFT || dir == View.FOCUS_RIGHT)) return false;
+        if (ev.getAction() == KeyEvent.ACTION_DOWN) {
+            View next = android.view.FocusFinder.getInstance().findNextFocus(panel, cur, dir);
+            if (next != null) { next.requestFocus(dir); com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.MOVE); }
+        }
+        return true;
+    }
+
+    // ── Recent apps ──
+    private static final class RecentTag { final String pkg; RecentTag(String p) { pkg = p; } }
+    private LinearLayout recentList;
+    private View recentBlock;
+
+    private void recentRow(LinearLayout panel) {
+        java.util.List<String> pkgs = Recents.list(act, 10);
+        LinearLayout block = new LinearLayout(act);
+        block.setOrientation(LinearLayout.VERTICAL);
+        recentBlock = block;
+        LinearLayout head = new LinearLayout(act);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView h = label(R.string.pn_qm_recent);
+        head.addView(h, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView all = text(13, pal.accent);
+        all.setText(R.string.pn_qm_close_all);
+        all.setPadding(px(10), px(10), px(4), px(2));
+        all.setFocusable(true);
+        all.setClickable(true);
+        all.setOnFocusChangeListener((v, has) -> all.setTextColor(has ? pal.focus : pal.accent));
+        all.setOnClickListener(v -> {
+            for (String p : Recents.list(act, 10)) Recents.close(act, p);
+            l.onForgetLast();
+            android.widget.Toast.makeText(act, R.string.pn_qm_closed_all, android.widget.Toast.LENGTH_SHORT).show();
+            block.setVisibility(View.GONE);
+            View f = com.namulabs.playnow.ui.KeyNav.firstFocusable(panel);
+            if (f != null) f.requestFocus();
+        });
+        block.addView(head);
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(act);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setFocusable(false);
+        LinearLayout row = new LinearLayout(act);
+        recentList = row;
+        row.setPadding(0, px(6), 0, px(2));
+        for (String p : pkgs) row.addView(recentItem(p));
+        if (!pkgs.isEmpty()) {   // "close all" at the end of the row, so focus starts on the newest app
+            all.setGravity(Gravity.CENTER);
+            row.addView(all, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(70)));
+        }
+        hs.addView(row);
+        block.addView(hs);
+        TextView hint = text(11, pal.sub);
+        hint.setText(R.string.pn_qm_recent_hint);
+        hint.setPadding(px(4), px(2), 0, px(6));
+        block.addView(hint);
+        if (pkgs.isEmpty()) {
+            TextView none = text(13, pal.sub);
+            none.setText(Recents.usageAllowed(act) ? R.string.pn_qm_recent_none : R.string.pn_qm_recent_usage);
+            none.setSingleLine(false);
+            none.setPadding(px(4), px(4), 0, px(6));
+            if (!Recents.usageAllowed(act)) {
+                none.setFocusable(true);
+                none.setClickable(true);
+                none.setOnFocusChangeListener((v, has) -> none.setTextColor(has ? pal.focus : pal.sub));
+                none.setOnClickListener(v -> start(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
+            }
+            block.removeView(hs);
+            block.removeView(hint);
+            block.addView(none);
+        }
+        panel.addView(block);
+    }
+
+    private View recentItem(String pkg) {
+        LinearLayout it = new LinearLayout(act);
+        it.setOrientation(LinearLayout.VERTICAL);
+        it.setGravity(Gravity.CENTER_HORIZONTAL);
+        it.setPadding(px(6), px(6), px(6), px(6));
+        it.setFocusable(true);
+        it.setClickable(true);
+        it.setTag(new RecentTag(pkg));
+        ImageView ic = new ImageView(act);
+        ic.setImageDrawable(Recents.icon(act, pkg));
+        it.addView(ic, new LinearLayout.LayoutParams(px(46), px(46)));
+        TextView t = text(11, pal.text);
+        t.setText(Recents.label(act, pkg));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, px(4), 0, 0);
+        it.addView(t, new LinearLayout.LayoutParams(px(64), ViewGroup.LayoutParams.WRAP_CONTENT));
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0);
+        d.setCornerRadius(px(12));
+        it.setBackground(d);
+        it.setOnFocusChangeListener((v, has) -> { d.setColor(has ? pal.card2 : 0); d.setStroke(has ? px(3) : 0, pal.focus); });
+        it.setOnClickListener(v -> {
+            hide();
+            if (!Recents.open(act, pkg)) android.widget.Toast.makeText(act, R.string.pn_qm_recent_fail, android.widget.Toast.LENGTH_SHORT).show();
+        });
+        it.setOnLongClickListener(v -> { closeRecent(v); return true; });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, px(4), 0);
+        it.setLayoutParams(lp);
+        return it;
+    }
+
+    private void closeRecent(View v) {
+        String pkg = ((RecentTag) v.getTag()).pkg;
+        Recents.close(act, pkg);
+        if (act instanceof LauncherActivity) ((LauncherActivity) act).closedApp(pkg);
+        com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.BACK);
+        android.widget.Toast.makeText(act, act.getString(R.string.pn_qm_closed, Recents.label(act, pkg)), android.widget.Toast.LENGTH_SHORT).show();
+        int i = recentList.indexOfChild(v);
+        recentList.removeView(v);
+        if (recentList.getChildCount() > 0 && recentList.getChildAt(0).getTag() instanceof RecentTag) recentList.getChildAt(Math.min(i, recentList.getChildCount() - 1)).requestFocus();
+        else {
+            recentBlock.setVisibility(View.GONE);
+            View f = com.namulabs.playnow.ui.KeyNav.firstFocusable(panel);
+            if (f != null) f.requestFocus();
+        }
+    }
+
+    private boolean isInside(View v) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p == panel) return true;
         return false;
     }
 

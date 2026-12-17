@@ -231,6 +231,10 @@ public final class Catalog implements StreamSource.Listener {
 
         // Apps
         Section ap = new Section(Section.APPS, ctx.getString(R.string.pn_sec_apps), 'A');
+        Tile droidTile = new Tile(Tile.Kind.ACTION, "act:droid", ctx.getString(R.string.pn_droid_to_droid));
+        droidTile.glyph = 'A';
+        ap.tiles.add(droidTile);
+        byId.put(droidTile.id, droidTile);
         ap.tiles.addAll(apps);
         put(ap);
 

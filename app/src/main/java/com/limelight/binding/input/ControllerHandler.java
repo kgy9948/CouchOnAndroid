@@ -1277,35 +1277,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
             originalContext.mouseEmulationLastInputMap = inputMap;
 
-            // Set the flag for the fixed pixel mouse movement while X_FLAG button is pressed
-            if((changedMask & ControllerPacket.X_FLAG) != 0)
-            {
-                // Set true when pressed
-                if( xDown ) {
-                    originalContext.mouseEmulationXDown = true;
-                }
-                // Set false when released
-                else
-                {
-                    originalContext.mouseEmulationXDown = false;
-                }
-            }
-
-            if((changedMask & ControllerPacket.Y_FLAG) != 0)
-            {
-                if( yDown )
-                {
-                    // Double the pixel multiplier every button press
-                    originalContext.mouseEmulationPixelMultiplier *= 2;
-                    if( originalContext.mouseEmulationPixelMultiplier > 255 )
-                    {
-                        // Reset the multiplier back to 1 if it gets too big
-                        originalContext.mouseEmulationPixelMultiplier = 1;
-                    }
-                }
-                else {
-                    // Do nothing as this is when the button is released; Holding the button will not continuously increase the pixel multiplier
-                }
+            // PlayNow: X = middle click (the old "hold X for 1-pixel steps" and "Y doubles the step" modes are gone)
+            if ((changedMask & ControllerPacket.X_FLAG) != 0) {
+                if (xDown) conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_MIDDLE);
+                else conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_MIDDLE);
             }
             if ((changedMask & ControllerPacket.A_FLAG) != 0) {
                 if (aDown) {
@@ -1965,29 +1940,41 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         return vector;
     }
 
-    private void sendEmulatedMouseMove(short x, short y, boolean mouseEmulationXDown, int mouseEmulationPixelMultiplier) {
-        Vector2d vector = convertRawStickAxisToPixelMovement(x, y);
-        if (vector.getMagnitude() >= 1) {
-
-            // Used a fixed amount of mouse movement while the X button is pressed
-            if(mouseEmulationXDown == true )
-            {
-                // convert the vector number to -1 if negative and +1 if positive and then send the mouse movement in pixels
-                conn.sendMouseMove((short)(Integer.signum((int)vector.getX()) * mouseEmulationPixelMultiplier) , (short)(Integer.signum((int)-vector.getY()) * mouseEmulationPixelMultiplier) );
-            }
-            else {
-                // If X button is not pressed, base the movement on how much the stick is moved from the center
-                conn.sendMouseMove((short) vector.getX(), (short) -vector.getY());
-            }
-        }
+    // ── PlayNow cursor: smooth stick-to-mouse ──
+    // Round dead zone, then a curve that is gentle near the centre (precise) and fast at the edge.
+    // Fractions of a pixel are carried to the next update, so slow and diagonal moves stay straight and never stall.
+    private static final float CURSOR_DEADZONE = 0.12f;
+    private static float stickCurve(float m) {
+        if (m <= CURSOR_DEADZONE) return 0f;
+        float t = Math.min(1f, (m - CURSOR_DEADZONE) / (1f - CURSOR_DEADZONE));
+        return 0.12f * t + 0.88f * t * t;
     }
 
-    private void sendEmulatedMouseScroll(short x, short y) {
-        Vector2d vector = convertRawStickAxisToPixelMovement(x, y);
-        if (vector.getMagnitude() >= 1) {
-            conn.sendMouseHighResScroll((short)vector.getY());
-            conn.sendMouseHighResHScroll((short)vector.getX());
-        }
+    private void sendEmulatedMouseMove(GenericControllerContext c, short x, short y, float dt) {
+        float fx = x / 32767f, fy = -y / 32767f;
+        float m = (float) Math.hypot(fx, fy);
+        float v = stickCurve(m);
+        if (v <= 0f) { c.cursorFracX = 0; c.cursorFracY = 0; return; }
+        float pxPerSec = 1500f * c.cursorSpeed;
+        c.cursorFracX += fx / m * v * pxPerSec * dt;
+        c.cursorFracY += fy / m * v * pxPerSec * dt;
+        int dx = (int) c.cursorFracX, dy = (int) c.cursorFracY;
+        if (dx == 0 && dy == 0) return;
+        c.cursorFracX -= dx; c.cursorFracY -= dy;
+        conn.sendMouseMove((short) dx, (short) dy);
+    }
+
+    private void sendEmulatedMouseScroll(GenericControllerContext c, short x, short y, float dt) {
+        float fx = x / 32767f, fy = y / 32767f;
+        float m = (float) Math.hypot(fx, fy);
+        float v = stickCurve(m);
+        if (v <= 0f) { c.scrollFracX = 0; c.scrollFracY = 0; return; }
+        float unitsPerSec = 1800f * c.cursorSpeed;   // 120 units = one wheel notch
+        c.scrollFracY += fy / m * v * unitsPerSec * dt;
+        c.scrollFracX += fx / m * v * unitsPerSec * dt;
+        int sy = (int) c.scrollFracY, sx = (int) c.scrollFracX;
+        if (sy != 0) { conn.sendMouseHighResScroll((short) sy); c.scrollFracY -= sy; }
+        if (sx != 0) { conn.sendMouseHighResHScroll((short) sx); c.scrollFracX -= sx; }
     }
 
     @TargetApi(31)
@@ -2515,13 +2502,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             // any action.
             if ((context.inputMap & ControllerPacket.PLAY_FLAG) != 0 &&
                     context.startUpTime - context.startDownTime > ControllerHandler.START_DOWN_TIME_MOUSE_MODE_MS) {
-                if (prefConfig.enableBackMenu && context.backMenuPending){
-                    //todo 展示快捷菜单
-                    context.backMenuPending = false;
-                    gestures.showGameMenu(context);
-                } else if (prefConfig.mouseEmulation) {
-                    context.toggleMouseEmulation();
-                }
+                // PlayNow: hold Start = stream menu (pad mouse mode is in that menu)
+                context.backMenuPending = false;
+                gestures.showGameMenu(context);
             }
             context.inputMap &= ~ControllerPacket.PLAY_FLAG;
             break;
@@ -3075,35 +3058,33 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public int mouseEmulationPixelMultiplier = 1;
 
         public int mouseEmulationLastInputMap;
-        public final int mouseEmulationReportPeriod = 50;
+        public final int mouseEmulationReportPeriod = 8;   // ~120 updates a second
 
+        public float cursorFracX, cursorFracY, scrollFracX, scrollFracY, cursorSpeed = 1f;
+        private long cursorLast;
         public final Runnable mouseEmulationRunnable = new Runnable() {
             @Override
             public void run() {
                 if (!mouseEmulationActive) {
                     return;
                 }
+                long now = android.os.SystemClock.uptimeMillis();
+                float dt = cursorLast == 0 ? mouseEmulationReportPeriod / 1000f : Math.min(0.05f, (now - cursorLast) / 1000f);
+                cursorLast = now;
 
-                // Send mouse events from analog sticks
-                if (prefConfig.analogStickForScrolling == PreferenceConfiguration.AnalogStickForScrolling.RIGHT) {
-
-                    // Changed absolute value
-                    sendEmulatedMouseMove(leftStickX, leftStickY, mouseEmulationXDown, mouseEmulationPixelMultiplier);
-                    sendEmulatedMouseScroll(rightStickX, rightStickY);
+                if (prefConfig.analogStickForScrolling == PreferenceConfiguration.AnalogStickForScrolling.LEFT) {
+                    sendEmulatedMouseMove(this_(), rightStickX, rightStickY, dt);
+                    sendEmulatedMouseScroll(this_(), leftStickX, leftStickY, dt);
                 }
-                else if (prefConfig.analogStickForScrolling == PreferenceConfiguration.AnalogStickForScrolling.LEFT) {
-                    sendEmulatedMouseMove(rightStickX, rightStickY, mouseEmulationXDown, mouseEmulationPixelMultiplier);
-                    sendEmulatedMouseScroll(leftStickX, leftStickY);
-                }
-                else {
-                    sendEmulatedMouseMove(leftStickX, leftStickY, mouseEmulationXDown, mouseEmulationPixelMultiplier);
-                    sendEmulatedMouseMove(rightStickX, rightStickY, mouseEmulationXDown, mouseEmulationPixelMultiplier);
+                else {   // PlayNow default: left stick moves, right stick scrolls
+                    sendEmulatedMouseMove(this_(), leftStickX, leftStickY, dt);
+                    sendEmulatedMouseScroll(this_(), rightStickX, rightStickY, dt);
                 }
 
-                // Requeue the callback
                 mainThreadHandler.postDelayed(this, mouseEmulationReportPeriod);
             }
         };
+        private GenericControllerContext this_() { return GenericControllerContext.this; }
 
         @Override
         public List<GameMenu.MenuOption> getGameMenuOptions() {
@@ -3118,7 +3099,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public void toggleMouseEmulation() {
             mainThreadHandler.removeCallbacks(mouseEmulationRunnable);
             mouseEmulationActive = !mouseEmulationActive;
-            Toast.makeText(activityContext, "Mouse emulation is: " + (mouseEmulationActive ? "ON" : "OFF"), Toast.LENGTH_SHORT).show();
+            cursorLast = 0; cursorFracX = cursorFracY = scrollFracX = scrollFracY = 0;
+            cursorSpeed = android.preference.PreferenceManager.getDefaultSharedPreferences(activityContext).getInt("pn_cursor_speed", 100) / 100f;
+            Toast.makeText(activityContext, activityContext.getString(mouseEmulationActive ? com.limelight.R.string.pn_cursor_on : com.limelight.R.string.pn_cursor_off), Toast.LENGTH_SHORT).show();
 
             if (mouseEmulationActive) {
                 mainThreadHandler.postDelayed(mouseEmulationRunnable, mouseEmulationReportPeriod);

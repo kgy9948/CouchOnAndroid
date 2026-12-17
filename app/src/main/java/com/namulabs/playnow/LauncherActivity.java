@@ -66,7 +66,11 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     private FrameLayout root;
     private FrameLayout content;
     private QuickMenu quickMenu;
+    private DroidHome droid;   // Droid mode (phone-style home); null in Play mode
+    private boolean thumbL, thumbR;
+    private int builtScale;
     private SecondScreen second;
+    private String secondSig = "";
     private DisplayManager displays;
     private final Handler main = new Handler(Looper.getMainLooper());
     private String signature;
@@ -95,6 +99,8 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = new Prefs(this);
+        builtScale = prefs.uiScale();
+        if (state == null && !"last".equals(prefs.bootMode())) prefs.launcherMode(prefs.bootMode());
         com.namulabs.playnow.ui.Motion.init(this, prefs.motion());
         com.namulabs.playnow.ui.Sfx.init(this);
         catalog = new Catalog(this);
@@ -115,7 +121,13 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         displays.registerDisplayListener(displayListener, main);
     }
 
-    private String currentSignature() { return prefs.skin() + "|" + prefs.theme() + "|" + prefs.lang() + "|" + prefs.homeMode() + "|" + prefs.displayRole(); }
+    private String currentSignature() {
+        return prefs.skin() + "|" + prefs.theme() + "|" + prefs.lang() + "|" + prefs.homeMode() + "|" + prefs.displayRole()
+                + "|" + prefs.launcherMode() + "|" + prefs.orient(prefs.launcherMode()) + "|" + prefs.gridCols() + "x" + prefs.gridRows()
+                + "|" + prefs.iconSize() + prefs.labels() + prefs.dock() + prefs.dockCount() + prefs.drawerStyle() + prefs.hiddenApps().hashCode()
+                + "|" + prefs.wallDim() + prefs.fontScale() + prefs.animSpeed() + prefs.iconPack() + prefs.homeLock() + (prefs.droidLayout().isEmpty() ? "0" : "1")
+                + "|" + prefs.display2Main() + prefs.display2Pick() + prefs.display2Scale() + prefs.display2Width() + prefs.display2Margin() + prefs.display2Dim() + prefs.display2Awake() + prefs.display2Companion();
+    }
 
     private void buildSkin() {
         dark = prefs.dark(this);
@@ -124,8 +136,22 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         skin = Skin.create(prefs.skin(), this, this, dark);
         quickMenu = new QuickMenu(this, skin.palette(), this);
         content.removeAllViews();
+        applyOrientation();
+        if (droid != null) { droid.stop(); droid = null; }
+        if (Prefs.DROID.equals(prefs.launcherMode()) && !(second != null && second.isTv())) {
+            droid = new DroidHome(this, droidHost());
+            content.addView(droid.build(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            droid.start();
+            wallpaper(true);
+            return;
+        }
+        wallpaper(false);
         if (second != null && second.isTv()) {
-            content.addView(remotePanel());
+            if ("blank".equals(prefs.display2Main())) {
+                View blank = new View(this);
+                blank.setBackgroundColor(0xFF000000);
+                content.addView(blank);
+            } else content.addView(remotePanel());
         } else {
             content.addView(skin.build(content), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             if (!Section.HOME.equals(keep)) skin.showSection(keep);
@@ -134,10 +160,119 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         getWindow().setNavigationBarColor(skin.palette().bg);
     }
 
-    private void immersive() { com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); }
+    private void immersive() {
+        if (droid != null) {   // a phone home keeps the status bar
+            com.namulabs.playnow.ui.Bars.apply(getWindow(), true, false, false);
+            com.namulabs.playnow.ui.Bars.frameRate(getWindow(), prefs.uiFps());
+            com.namulabs.playnow.ui.Bars.edgeToEdge(getWindow(), true);
+        } else {
+            com.namulabs.playnow.ui.Bars.edgeToEdge(getWindow(), false);
+            com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs);
+        }
+    }
+
+    // ── Play ↔ Droid ──
+    private void wallpaper(boolean on) {
+        if (on) {
+            // A see-through window needs a translucent surface: on an opaque one nothing clears the old frame,
+            // so moving views leave trails and the wallpaper never shows (seen on some tablets / GPUs).
+            getWindow().setFormat(android.graphics.PixelFormat.TRANSLUCENT);
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+            getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            getWindow().setStatusBarColor(0);
+            getWindow().setNavigationBarColor(0);
+        } else {
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+            getWindow().setFormat(android.graphics.PixelFormat.OPAQUE);
+            getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(skin.palette().bg));
+            getWindow().setNavigationBarColor(skin.palette().bg);
+        }
+        immersive();
+    }
+
+    private void applyOrientation() {
+        String v = prefs.orient(prefs.launcherMode());
+        int o = Orient.request(v);
+        if (Orient.forced(v)) {   // forced: the system rotation follows too (works where app requests are ignored)
+            if (resumed) Orient.enter(this, v);
+            if (getRequestedOrientation() != o) setRequestedOrientation(o);
+            return;
+        }
+        Orient.leave(this);
+        // Large screens (Android 12L+ tablets, foldables): the system may ignore a home app's orientation request and
+        // letterbox it instead — a landscape box on a portrait screen. Once that happens, stop forcing and fill the screen.
+        if (orientIgnored && o != android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER) o = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
+        if (getRequestedOrientation() != o) setRequestedOrientation(o);
+    }
+
+    private static boolean orientIgnored;
+
+    /** True when the window is a letterbox inside a bigger screen (not split screen / freeform). */
+    private boolean letterboxed() {
+        if (android.os.Build.VERSION.SDK_INT < 30 || isInMultiWindowMode()) return false;
+        android.graphics.Rect cur = getWindowManager().getCurrentWindowMetrics().getBounds();
+        android.graphics.Rect max = getWindowManager().getMaximumWindowMetrics().getBounds();
+        return cur.width() < max.width() * 0.97f || cur.height() < max.height() * 0.97f;
+    }
+
+    private void checkLetterbox() {
+        if (!orientIgnored && letterboxed()) {
+            orientIgnored = true;
+            applyOrientation();
+        }
+    }
+
+    /** Switch launcher mode with a short zoom-and-fade. */
+    public void switchMode(String mode) {
+        if (mode.equals(prefs.launcherMode())) return;
+        quickMenu.hide();
+        com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.LAUNCH);
+        prefs.launcherMode(mode);
+        boolean anim = com.namulabs.playnow.ui.Motion.on();
+        Runnable swap = () -> {
+            buildSkin();
+            signature = currentSignature();
+            if (anim) {
+                content.setAlpha(0f); content.setScaleX(1.06f); content.setScaleY(1.06f);
+                content.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start();
+            }
+            Toast.makeText(this, Prefs.DROID.equals(mode) ? R.string.pn_droid_now_droid : R.string.pn_droid_now_play, Toast.LENGTH_SHORT).show();
+        };
+        if (anim) content.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(170).withEndAction(swap).start();
+        else swap.run();
+    }
+
+    public void toggleMode() { switchMode(Prefs.DROID.equals(prefs.launcherMode()) ? Prefs.PLAY : Prefs.DROID); }
+
+    public void openLauncherSettings() { openingOwn = true; startActivity(new Intent(this, LauncherSettingsActivity.class)); }
+
+    private DroidHome.Host droidHost() {
+        LauncherActivity self = this;
+        return new DroidHome.Host() {
+            @Override public void switchMode(String mode) { self.switchMode(mode); }
+            @Override public void openLauncherSettings() { self.openLauncherSettings(); }
+            @Override public void openSystemSettings() { openingOwn = true; startActivity(new Intent(self, SystemSettingsActivity.class)); }
+            @Override public void openStreaming() { self.switchMode(Prefs.PLAY); main.postDelayed(() -> showSection(Section.STREAM), 260); }
+            @Override public void lockScreen() {
+                if (!com.limelight.KeyboardAccessibilityService.lockScreen()) {
+                    Toast.makeText(self, R.string.pn_droid_lock_need, Toast.LENGTH_LONG).show();
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) {}
+                }
+            }
+            @Override public Palette palette() { return skin.palette(); }
+        };
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        if (droid != null) droid.start();
+    }
 
     @Override protected void onResume() {
         super.onResume();
+        if (prefs.uiScale() != builtScale) { recreate(); return; }   // UI scale changed in settings
+        root.post(this::checkLetterbox);
+        Orient.enter(this, prefs.orient(prefs.launcherMode()));
         resumed = true;
         openingOwn = false;
         if (!prefs.lang().equals(signature.split("\\|")[2])) { recreate(); return; }
@@ -167,6 +302,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
 
     @Override protected void onPause() {
         super.onPause();
+        Orient.leave(this);   // other apps get the user's own rotation back
         resumed = false;
         catalog.stream.stop();
         main.removeCallbacks(ticker);
@@ -174,6 +310,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
 
     @Override protected void onStop() {
         super.onStop();
+        if (droid != null) droid.stop();
         if (!openingOwn) away = true;
     }
 
@@ -189,6 +326,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         super.onNewIntent(intent);
         if (!Intent.ACTION_MAIN.equals(intent.getAction()) || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
         if (dialog != null && dialog.isShowing()) dialog.dismiss();
+        if (droid != null) { quickMenu.hide(); droid.onHomePressed(); return; }
         Tile last = lastTile();
         boolean fromApp = away && last != null && System.currentTimeMillis() - catalog.library.lastLaunchedTime() < 12 * 3600_000L;
         if (fromApp && !Prefs.HOME_OFF.equals(prefs.homeMode()) && !quickMenu.showing()) {
@@ -203,6 +341,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
 
     @Override public void onBackPressed() {
         if (quickMenu.showing()) { quickMenu.hide(); return; }
+        if (droid != null) { droid.back(); return; }
         Skin s = activeSkin();
         if (s != null && !Section.HOME.equals(s.section())) { s.showSection(Section.HOME); s.focusFirst(); }
         // A launcher never closes itself on Back.
@@ -234,8 +373,15 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             }
         }
         boolean first = down && ev.getRepeatCount() == 0;
+        // L3 + R3 together: Play ↔ Droid
+        if (code == KeyEvent.KEYCODE_BUTTON_THUMBL) thumbL = down;
+        if (code == KeyEvent.KEYCODE_BUTTON_THUMBR) thumbR = down;
+        if (first && thumbL && thumbR && (code == KeyEvent.KEYCODE_BUTTON_THUMBL || code == KeyEvent.KEYCODE_BUTTON_THUMBR)) { toggleMode(); return true; }
+        if (droid != null && !quickMenu.showing() && droid.onKey(ev)) return true;
+        if (droid != null && (code == KeyEvent.KEYCODE_BUTTON_START || code == KeyEvent.KEYCODE_MENU)) { if (first) openQuickMenu(); return true; }
+        if (droid != null && code != KeyEvent.KEYCODE_BUTTON_A) return super.dispatchKeyEvent(ev);
         if (onGlobalKey(ev)) return true;
-        if (second != null && second.isTv()) {
+        if (second != null && second.isTv() && !"main".equals(prefs.display2Pad())) {
             if (second.forwardKey(ev)) return true;
         }
         if (code == KeyEvent.KEYCODE_BUTTON_A) {
@@ -383,13 +529,29 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }
 
     @Override public void onGoHome() {
+        if (droid != null && !(second != null && second.isTv())) { droid.goHome(); return; }   // Droid mode: its own first page
         Skin s = activeSkin();
         if (s == null) return;
         s.showSection(Section.HOME);
         s.focusFirst();
     }
 
-    @Override public void onForgetLast() { catalog.library.setLastLaunched(null, null); }
+    @Override public void onForgetLast() {
+        String pkg = catalog.library.lastLaunchedPkg();
+        if (pkg != null) Recents.close(this, pkg);   // "close": end it too, not only forget it
+        catalog.library.setLastLaunched(null, null);
+    }
+
+    /** A recent app was closed from the quick menu: forget it as the last one too. */
+    void closedApp(String pkg) {
+        if (pkg.equals(catalog.library.lastLaunchedPkg())) catalog.library.setLastLaunched(null, null);
+    }
+
+    /** Droid mode opened an app: it becomes the one Home offers to go back to. */
+    void droidLaunched(String pkg) {
+        catalog.library.setLastLaunched("app:" + pkg, pkg);
+        Recents.track(this, pkg);
+    }
 
     @Override public void onLauncherSettings() { openSettings(); }
 
@@ -446,6 +608,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     private void launched(Tile t, String pkg) {
         catalog.library.touch(t.id);
         catalog.library.setLastLaunched(t.id, pkg);
+        Recents.track(this, pkg);
     }
 
     private boolean safeStart(Intent i) {
@@ -585,6 +748,9 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
 
     private void action(String id) {
         switch (id) {
+            case "act:droid":
+                switchMode(Prefs.DROID);
+                break;
             case "act:add_pc":
                 AddPcSheet.show(this, builder(), d -> {
                     catalog.stream.start();
@@ -625,6 +791,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
+        if (droid != null && droid.onResult(req, res, data)) return;
         if (!onTreeResult(this, catalog, req, res, data)) super.onActivityResult(req, res, data);
     }
 
@@ -669,6 +836,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                             com.limelight.binding.PlatformBinding.getCryptoProvider(this));
                     add(labels, acts, getString(R.string.pn_audio_title), () -> AudioOut.show(this, src));
                     if (pc.playNowHost) {
+                        add(labels, acts, getString(R.string.pn_hs_title), () -> HostSettings.show(this, src));
                         add(labels, acts, getString(R.string.pn_target_menu, PcLink.label(this, PcLink.remembered(this, pc.uuid))),
                                 () -> PcLink.choose(this, pc.uuid, pc.name, catalog.stream.apps(pc.uuid), null, app -> startStream(pc, app, null, false), true));
                         add(labels, acts, getString(R.string.pn_target_setting), () -> PcLink.changeRemembered(this, pc.uuid, pc.name, null));
@@ -797,11 +965,17 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         String pref = prefs.displayRole();
         Display target = null;
         if (!Prefs.DISPLAY_OFF.equals(pref)) {
+            String pick = prefs.display2Pick();
             for (Display d : displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)) {
-                if (d.getDisplayId() != Display.DEFAULT_DISPLAY) { target = d; break; }
+                if (d.getDisplayId() == Display.DEFAULT_DISPLAY) continue;
+                if (target == null) target = d;
+                if (!pick.isEmpty() && pick.equals(d.getName())) { target = d; break; }
             }
         }
         boolean wasTv = second != null && second.isTv();
+        String d2 = prefs.display2Scale() + "|" + prefs.display2Width() + "|" + prefs.display2Margin() + "|" + prefs.display2Dim() + "|" + prefs.display2Awake() + "|" + prefs.display2Companion() + "|" + prefs.skin() + "|" + prefs.uiScale();
+        if (second != null && !d2.equals(secondSig)) { second.dismiss(); second = null; }
+        secondSig = d2;
         if (second != null && (target == null || second.getDisplay().getDisplayId() != target.getDisplayId()
                 || !second.role().equals(SecondScreen.roleFor(target, pref)))) {
             second.dismiss();
@@ -810,6 +984,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         if (second == null && target != null) {
             String role = SecondScreen.roleFor(target, pref);
             SecondScreen s = new SecondScreen(this, target, role, Prefs.DISPLAY_TV.equals(role) ? tvHost() : this, this, dark);
+            s.owner(this);
             try { s.show(); second = s; } catch (WindowManager.InvalidDisplayException e) { second = null; }
         }
         boolean isTv = second != null && second.isTv();
@@ -921,6 +1096,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
 
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
+        checkLetterbox();
         buildSkin(); // fold / unfold / rotate: re-layout for the new size
     }
 }

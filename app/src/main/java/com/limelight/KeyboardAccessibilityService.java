@@ -48,8 +48,19 @@ public class KeyboardAccessibilityService extends AccessibilityService {
         return super.onKeyEvent(event);
     }
 
+    private static KeyboardAccessibilityService running;
+
+    /** PlayNow Droid mode: double tap to lock (Android 9+, needs this accessibility service on). */
+    public static boolean lockScreen() {
+        if (running == null || android.os.Build.VERSION.SDK_INT < 28) return false;
+        return running.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
+    }
+
+    @Override public boolean onUnbind(android.content.Intent i) { running = null; return super.onUnbind(i); }
+
     @Override
     public void onServiceConnected() {
+        running = this;
         LimeLog.info("Keyboard service is connected");
         AccessibilityServiceInfo info = new AccessibilityServiceInfo();
         info.packageNames = new String[] { BuildConfig.APPLICATION_ID };

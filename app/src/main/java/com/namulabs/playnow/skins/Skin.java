@@ -133,6 +133,7 @@ public abstract class Skin implements TileAdapter.Callbacks {
     protected void focusIn(View in) { focusIn(in, 0); }
 
     private void focusIn(View in, int tries) {
+        if (in == null) return;   // section not built (e.g. Droid mode is showing)
         in.postDelayed(() -> {
             View v = com.namulabs.playnow.ui.KeyNav.firstFocusable(in);
             if (v != null && v.isLaidOut()) { v.requestFocus(); return; }

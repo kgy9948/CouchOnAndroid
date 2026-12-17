@@ -84,14 +84,7 @@ public final class Updater {
     }
 
     static Release newest(boolean includePreviews) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(API).openConnection();
-        c.setRequestProperty("Accept", "application/vnd.github+json");
-        c.setRequestProperty("User-Agent", "PlayNow-Android-Updater");
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(15000);
-        if (c.getResponseCode() != 200) throw new Exception("GitHub " + c.getResponseCode());
-        String body = read(c.getInputStream());
-        JSONArray arr = new JSONArray(body);
+        JSONArray arr = releases();
         Release best = null;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.getJSONObject(i);
@@ -127,6 +120,53 @@ public final class Updater {
             best = r;
         }
         return best;
+    }
+
+    /**
+     * Release list, without spending the GitHub API's 60-calls-an-hour-per-address limit when possible:
+     * 1. the site's releases.json (same shape, trusted when under 3 hours old),
+     * 2. the GitHub API,
+     * 3. github.com/…/releases/latest redirect (newest tag; asset names follow PlayNow-<ver>-<abi>.apk).
+     */
+    static JSONArray releases() throws Exception {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL("https://kgy9948.github.io/releases.json").openConnection();
+            c.setRequestProperty("User-Agent", "PlayNow-Android-Updater");
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(12000);
+            if (c.getResponseCode() == 200) {
+                JSONObject all = new JSONObject(read(c.getInputStream()));
+                long age = System.currentTimeMillis() / 1000 - all.optLong("generated");
+                JSONArray arr = all.optJSONObject("repos") != null ? all.getJSONObject("repos").optJSONArray(REPO.substring(REPO.indexOf('/') + 1)) : null;
+                if (age >= 0 && age < 3 * 3600 && arr != null && arr.length() > 0) return arr;
+            }
+        } catch (Exception ignored) {}
+        int code = 0;
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(API).openConnection();
+            c.setRequestProperty("Accept", "application/vnd.github+json");
+            c.setRequestProperty("User-Agent", "PlayNow-Android-Updater");
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(15000);
+            code = c.getResponseCode();
+            if (code == 200) return new JSONArray(read(c.getInputStream()));
+        } catch (Exception ignored) {}
+        // the release page redirect is not rate limited
+        HttpURLConnection c = (HttpURLConnection) new URL("https://github.com/" + REPO + "/releases/latest").openConnection();
+        c.setInstanceFollowRedirects(false);
+        c.setRequestProperty("User-Agent", "PlayNow-Android-Updater");
+        c.setConnectTimeout(10000);
+        String loc = c.getHeaderField("Location");
+        if (loc == null || !loc.contains("/releases/tag/")) throw new Exception("GitHub " + code);
+        String tag = loc.substring(loc.lastIndexOf('/') + 1);
+        String ver = versionOf(tag);
+        JSONArray assets = new JSONArray();
+        for (String abi : Build.SUPPORTED_ABIS) {
+            String n = "PlayNow-" + ver + "-" + abi + ".apk";
+            assets.put(new JSONObject().put("name", n).put("size", 0)
+                    .put("browser_download_url", "https://github.com/" + REPO + "/releases/download/" + tag + "/" + n));
+        }
+        return new JSONArray().put(new JSONObject().put("tag_name", tag).put("html_url", loc).put("assets", assets));
     }
 
     /** "v0.1.2-preview" -> "0.1.2"; non-numeric tags give "". */

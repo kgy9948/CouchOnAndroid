@@ -95,6 +95,33 @@ public final class Prefs {
     public void homeMode(String v) { sp.edit().putString("home_mode", v).apply(); }
 
     public String displayRole() { return sp.getString("display_role", DISPLAY_AUTO); }
+    // Second display details
+    /** UI scale on the second display in % (0 = auto: big monitors that report a low density get a TV-sized layout) */
+    public int display2Scale() { return sp.getInt("display2_scale", 0); }
+    public void display2Scale(int v) { sp.edit().putInt("display2_scale", v).apply(); }
+    /** Width of the content on the second display in % (centered) */
+    public int display2Width() { return sp.getInt("display2_width", 100); }
+    public void display2Width(int v) { sp.edit().putInt("display2_width", v).apply(); }
+    /** Safe margin (overscan) on every edge in % */
+    public int display2Margin() { return sp.getInt("display2_margin", 0); }
+    public void display2Margin(int v) { sp.edit().putInt("display2_margin", v).apply(); }
+    /** Darken the second display in % (0 = off) */
+    public int display2Dim() { return sp.getInt("display2_dim", 0); }
+    public void display2Dim(int v) { sp.edit().putInt("display2_dim", v).apply(); }
+    /** Which display: "" = the first one found, otherwise its name */
+    public String display2Pick() { return sp.getString("display2_pick", ""); }
+    public void display2Pick(String v) { sp.edit().putString("display2_pick", v).apply(); }
+    public boolean display2Awake() { return sp.getBoolean("display2_awake", true); }
+    public void display2Awake(boolean v) { sp.edit().putBoolean("display2_awake", v).apply(); }
+    /** Main screen while the home is on the TV: "remote" (touch pad) or "blank" (dark, saves battery) */
+    public String display2Main() { return sp.getString("display2_main", "remote"); }
+    public void display2Main(String v) { sp.edit().putString("display2_main", v).apply(); }
+    /** Second built-in screen (dual role): "info" (focused item, clock, shortcuts) or "blank" */
+    public String display2Companion() { return sp.getString("display2_companion", "info"); }
+    public void display2Companion(String v) { sp.edit().putString("display2_companion", v).apply(); }
+    /** Controller on a TV: "tv" drives the TV home, "main" keeps it on the device screen */
+    public String display2Pad() { return sp.getString("display2_pad", "tv"); }
+    public void display2Pad(String v) { sp.edit().putString("display2_pad", v).apply(); }
     public void displayRole(String v) { sp.edit().putString("display_role", v).apply(); }
 
     public boolean autoConnect() { return sp.getBoolean("auto_connect", true); }
@@ -102,6 +129,79 @@ public final class Prefs {
 
     /** Animation style: playnow, bigscreen, console or off (see ui.Motion). */
     public String motion() { return sp.getString("motion", "playnow"); }
+    public int uiFps() { return sp.getInt("ui_fps", 0); }
+
+    // ── Launcher mode: Play (console home) / Droid (phone-style home) ──
+    public static final String PLAY = "play", DROID = "droid";
+    public String launcherMode() { return sp.getString("launcher_mode", PLAY); }
+    public void launcherMode(String v) { sp.edit().putString("launcher_mode", v).apply(); }
+    /** last / play / droid */
+    public String bootMode() { return sp.getString("boot_mode", "last"); }
+    public void bootMode(String v) { sp.edit().putString("boot_mode", v).apply(); }
+    /** auto (follow the phone's rotation lock) / portrait / landscape / free (any way) / locked (stay as it is) */
+    public String orient(String mode) { return sp.getString("orient_" + mode, DROID.equals(mode) ? "auto" : "landscape"); }
+    public void orient(String mode, String v) { sp.edit().putString("orient_" + mode, v).apply(); }
+    public int gridCols() { return sp.getInt("droid_cols", 4); }
+    public void gridCols(int v) { sp.edit().putInt("droid_cols", v).apply(); }
+    public int gridRows() { return sp.getInt("droid_rows", 5); }
+    public void gridRows(int v) { sp.edit().putInt("droid_rows", v).apply(); }
+    /** icon size in dp */
+    public int iconSize() { return sp.getInt("droid_icon", 52); }
+    public void iconSize(int v) { sp.edit().putInt("droid_icon", v).apply(); }
+    public boolean labels() { return sp.getBoolean("droid_labels", true); }
+    /** Gamepad button guide bar at the bottom of the screens (launcher, Droid home, settings) */
+    /** UI scale in % (80–150) for PlayNow's own screens */
+    public int uiScale() { return Math.max(70, Math.min(160, sp.getInt("ui_scale", 100))); }
+    public void uiScale(int v) { sp.edit().putInt("ui_scale", v).apply(); }
+    public boolean buttonHints() { return sp.getBoolean("button_hints", true); }
+    public void buttonHints(boolean on) { sp.edit().putBoolean("button_hints", on).apply(); }
+    public void labels(boolean v) { sp.edit().putBoolean("droid_labels", v).apply(); }
+    public boolean dock() { return sp.getBoolean("droid_dock", true); }
+    public void dock(boolean v) { sp.edit().putBoolean("droid_dock", v).apply(); }
+    public int dockCount() { return sp.getInt("droid_dock_n", 5); }
+    public void dockCount(int v) { sp.edit().putInt("droid_dock_n", v).apply(); }
+    /** grid / list */
+    public String drawerStyle() { return sp.getString("droid_drawer", "grid"); }
+    public void drawerStyle(String v) { sp.edit().putString("droid_drawer", v).apply(); }
+    public java.util.Set<String> hiddenApps() { return new java.util.HashSet<>(sp.getStringSet("droid_hidden", new java.util.HashSet<>())); }
+    public void hiddenApps(java.util.Set<String> v) { sp.edit().putStringSet("droid_hidden", v).apply(); }
+    public boolean homeLock() { return sp.getBoolean("droid_lock", false); }
+    public void homeLock(boolean v) { sp.edit().putBoolean("droid_lock", v).apply(); }
+    /** drawer / none */
+    public String swipeUp() { return sp.getString("g_up", "drawer"); }
+    public void swipeUp(String v) { sp.edit().putString("g_up", v).apply(); }
+    /** notifications / search / none */
+    public String swipeDown() { return sp.getString("g_down", "notifications"); }
+    public void swipeDown(String v) { sp.edit().putString("g_down", v).apply(); }
+    /** none / lock / settings / play */
+    public String doubleTap() { return sp.getString("g_dtap", "none"); }
+    public void doubleTap(String v) { sp.edit().putString("g_dtap", v).apply(); }
+    /** wallpaper dim in percent */
+    public int wallDim() { return sp.getInt("droid_dim", 20); }
+    public void wallDim(int v) { sp.edit().putInt("droid_dim", v).apply(); }
+    public float fontScale() { return sp.getFloat("droid_font", 1f); }
+    public void fontScale(float v) { sp.edit().putFloat("droid_font", v).apply(); }
+    /** animation duration multiplier: 0.5 fast … 1.5 slow, 0 = off */
+    public float animSpeed() { return sp.getFloat("droid_anim", 1f); }
+    public void animSpeed(float v) { sp.edit().putFloat("droid_anim", v).apply(); }
+    public String iconPack() { return sp.getString("droid_iconpack", ""); }
+    public void iconPack(String v) { sp.edit().putString("droid_iconpack", v).apply(); }
+    public String droidLayout() { return sp.getString("droid_layout", ""); }
+    public void droidLayout(String v) { sp.edit().putString("droid_layout", v).apply(); }
+    public java.util.List<String> droidRecents() {
+        String s = sp.getString("droid_recent", "");
+        return s.isEmpty() ? new java.util.ArrayList<>() : new java.util.ArrayList<>(java.util.Arrays.asList(s.split("\n")));
+    }
+    public void droidLaunched(String comp) {
+        java.util.List<String> l = droidRecents();
+        l.remove(comp);
+        l.add(0, comp);
+        while (l.size() > 30) l.remove(l.size() - 1);
+        sp.edit().putString("droid_recent", android.text.TextUtils.join("\n", l)).apply();
+    }
+    /** every launcher setting, for backup */
+    public java.util.Map<String, ?> all() { return sp.getAll(); }
+    public void uiFps(int v) { sp.edit().putInt("ui_fps", v).apply(); }
     public void motion(String v) { sp.edit().putString("motion", v).apply(); }
 
     /** Offer "use this device as a gamepad" for a PC that is already streaming to another device. */

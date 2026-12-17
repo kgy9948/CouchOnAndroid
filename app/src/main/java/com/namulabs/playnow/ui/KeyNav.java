@@ -27,6 +27,7 @@ public final class KeyNav {
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_BUTTON_A:
                 if (cur != null) cur.performClick();
+                else { View f = firstFocusable(root); if (f != null) take(f, View.FOCUS_DOWN); }
                 return true;
             default:
                 // Let the focused view try (e.g. list key hooks)
@@ -34,8 +35,30 @@ public final class KeyNav {
         }
         if (cur != null && cur.dispatchKeyEvent(ev)) return true; // key hooks (cross bar left/right)
         View next = cur == null ? firstFocusable(root) : FocusFinder.getInstance().findNextFocus(root, cur, dir);
-        if (next != null) next.requestFocus(dir);
+        if (next != null) take(next, dir);
         return true;
+    }
+
+    /**
+     * Move focus even when the system is in touch mode — e.g. the TV home driven from the phone's touch pad or
+     * after a tap on the other screen: there a plain requestFocus is ignored, so nothing would move.
+     */
+    /** Let every focusable view under root keep focus in touch mode (a TV home driven from another screen). */
+    public static void keepFocusInTouchMode(View v) {
+        if (v.isFocusable() && !v.isFocusableInTouchMode()) v.setFocusableInTouchMode(true);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) keepFocusInTouchMode(g.getChildAt(i));
+        }
+    }
+
+    static void take(View v, int dir) {
+        if (!v.isInTouchMode()) { v.requestFocus(dir); return; }
+        if (v.requestFocusFromTouch()) return;
+        // Android 13+: touch mode is per display and a window without input focus (the TV, driven from the phone)
+        // may not leave it — let this view take focus in touch mode instead.
+        v.setFocusableInTouchMode(true);
+        v.requestFocus(dir);
     }
 
     static boolean isNavKey(int code) {

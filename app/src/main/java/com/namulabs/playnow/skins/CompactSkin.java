@@ -84,6 +84,7 @@ public class CompactSkin extends Skin {
 
         TextView hint = text(11, pal.sub, null);
         hint.setText("Ⓐ " + ctx.getString(R.string.pn_open) + "    ☰ " + ctx.getString(R.string.pn_details) + "    LB / RB  ⇅");
+        if (!new com.namulabs.playnow.Prefs(ctx).buttonHints()) hint.setVisibility(android.view.View.GONE);
         main.addView(hint);
         root.addView(main, new LinearLayout.LayoutParams(0, MATCH, 1));
         update();

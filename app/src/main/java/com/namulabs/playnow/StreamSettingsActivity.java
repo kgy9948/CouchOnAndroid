@@ -84,6 +84,7 @@ public class StreamSettingsActivity extends SettingsBase {
         choice(R.string.pn_ss_surround, new String[]{"Stereo", "5.1", "7.1"}, new String[]{"2", "51", "71"},
                 () -> sp.getString("list_audio_config", "2"), v -> str("list_audio_config", v));
         row(R.string.pn_audio_title, null, v -> withPc((host, src) -> AudioOut.show(this, src)));
+        row(R.string.pn_hs_title, null, v -> withPc((host, src) -> HostSettings.show(this, src)));
         toggle(R.string.pn_ss_host_audio, () -> sp.getBoolean("checkbox_host_audio", false), v -> bool("checkbox_host_audio", v));
         toggle(R.string.pn_ss_audiofx, () -> sp.getBoolean("checkbox_enable_audiofx", false), v -> bool("checkbox_enable_audiofx", v));
 
@@ -114,6 +115,10 @@ public class StreamSettingsActivity extends SettingsBase {
         choice(R.string.pn_ss_deadzone, new String[]{"0%", "3%", "5%", "8%", "10%", "15%", "20%"}, new String[]{"0", "3", "5", "8", "10", "15", "20"},
                 () -> String.valueOf(sp.getInt("seekbar_deadzone", 5)), v -> sp.edit().putInt("seekbar_deadzone", Integer.parseInt(v)).apply());
         toggle(R.string.pn_ss_mouse_emu, () -> sp.getBoolean("checkbox_mouse_emulation", true), v -> bool("checkbox_mouse_emulation", v));
+        choice(R.string.pn_ss_cursor_speed, new String[]{"50%", "75%", "100%", "150%", "200%"}, new String[]{"50", "75", "100", "150", "200"},
+                () -> String.valueOf(sp.getInt("pn_cursor_speed", 100)),
+                v -> sp.edit().putInt("pn_cursor_speed", Integer.parseInt(v)).apply());
+        note(getString(R.string.pn_ss_cursor_note));
         toggle(R.string.pn_ss_abs_mouse, () -> sp.getBoolean("checkbox_absolute_mouse_mode", false), v -> bool("checkbox_absolute_mouse_mode", v));
 
         // ---- Host and session

@@ -63,6 +63,7 @@ public class PlayNowSkin extends Skin {
         hint = text(12, pal.sub, null);
         hint.setPadding(px(28), px(6), px(28), px(12));
         hint.setText("Ⓐ  " + ctx.getString(R.string.pn_open) + "     Ⓧ  ★     Ⓨ  " + ctx.getString(R.string.pn_details) + "     ☰  " + ctx.getString(R.string.pn_qm_home));
+        if (!new com.namulabs.playnow.Prefs(ctx).buttonHints()) hint.setVisibility(android.view.View.GONE);
         root.addView(hint, lin(MATCH, WRAP));
         update();
         return root;

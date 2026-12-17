@@ -55,7 +55,21 @@ public abstract class SettingsBase extends Activity {
         int max = px(720);
         wrap.addView(list, new LinearLayout.LayoutParams(Math.min(max, getResources().getDisplayMetrics().widthPixels), ViewGroup.LayoutParams.WRAP_CONTENT));
         sv.addView(wrap);
-        setContentView(sv);
+        if (prefs.buttonHints()) {   // button guide at the bottom
+            LinearLayout outer = new LinearLayout(this);
+            outer.setOrientation(LinearLayout.VERTICAL);
+            outer.setBackgroundColor(pal.bg);
+            outer.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
+            TextView hb = new TextView(this);
+            hb.setText(getString(com.limelight.R.string.pn_hints_settings));
+            hb.setTextColor(pal.sub);
+            hb.setTextSize(13);
+            hb.setGravity(Gravity.CENTER);
+            hb.setPadding(px(12), px(8), px(12), px(10));
+            hb.setBackgroundColor(pal.bg2);
+            outer.addView(hb, new LinearLayout.LayoutParams(-1, -2));
+            setContentView(outer);
+        } else setContentView(sv);
         page = wrap;
         com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs);
         if (state == null) com.namulabs.playnow.ui.Motion.screenIn(wrap);
@@ -106,6 +120,8 @@ public abstract class SettingsBase extends Activity {
     }
 
     protected void refresh() { for (Runnable r : refreshers) r.run(); }
+    /** Runs now and on every refresh (e.g. coming back from an Android settings screen). */
+    protected void onRefresh(Runnable r) { refreshers.add(r); r.run(); }
 
     private boolean remapping;
 
@@ -193,7 +209,7 @@ public abstract class SettingsBase extends Activity {
     }
 
     @SuppressWarnings("UseSwitchCompatOrMaterialCode")
-    protected void toggle(int title, BoolGetter get, BoolSetter set) {
+    protected LinearLayout toggle(int title, BoolGetter get, BoolSetter set) {
         LinearLayout row = rowBase(getString(title));
         Switch sw = new Switch(this);
         sw.setFocusable(false);
@@ -203,6 +219,7 @@ public abstract class SettingsBase extends Activity {
         refreshers.add(r);
         r.run();
         row.setOnClickListener(v -> { set.set(!get.get()); sw.setChecked(get.get()); com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.TOGGLE); });
+        return row;
     }
 
     protected void choice(int title, String[] labels, String[] values, Getter get, Setter set) {
