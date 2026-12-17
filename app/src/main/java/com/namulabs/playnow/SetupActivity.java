@@ -53,7 +53,7 @@ public class SetupActivity extends SettingsBase {
                 header(R.string.pn_setup_mode);
                 choice(R.string.pn_setup_mode, new String[]{getString(R.string.pn_setup_mode_play), getString(R.string.pn_setup_mode_droid)},
                         new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, prefs::launcherMode);
-                note(getString(R.string.pn_setup_mode_note));
+                note(prefs.withCombo(getString(R.string.pn_setup_mode_note)));
                 note(getString(R.string.pn_setup_home_note));
                 row(getString(R.string.pn_perm_home), () -> getString(Permissions.isHome(this) ? R.string.pn_perm_ok : R.string.pn_perm_tap), v -> Permissions.requestHome(this));
                 header(R.string.pn_setup_screen);

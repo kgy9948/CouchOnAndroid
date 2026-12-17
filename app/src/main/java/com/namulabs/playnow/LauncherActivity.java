@@ -67,7 +67,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     private FrameLayout content;
     private QuickMenu quickMenu;
     private DroidHome droid;   // Droid mode (phone-style home); null in Play mode
-    private boolean thumbL, thumbR;
+    private final java.util.Set<Integer> held = new java.util.HashSet<>();
     private int builtScale;
     private SecondScreen second;
     private String secondSig = "";
@@ -105,6 +105,10 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         com.namulabs.playnow.ui.Sfx.init(this);
         catalog = new Catalog(this);
         catalog.setListener(this);
+        // Always a translucent surface, in Play mode too: the renderer decides once, when the window is created,
+        // whether it must clear each frame. Created opaque (Play) and switched to Droid (see-through, wallpaper)
+        // it never clears again — black background and afterimages until the app restarts.
+        getWindow().setFormat(android.graphics.PixelFormat.TRANSLUCENT);
         root = new FrameLayout(this);
         content = new FrameLayout(this);
         root.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -125,7 +129,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         return prefs.skin() + "|" + prefs.theme() + "|" + prefs.lang() + "|" + prefs.homeMode() + "|" + prefs.displayRole()
                 + "|" + prefs.launcherMode() + "|" + prefs.orient(prefs.launcherMode()) + "|" + prefs.gridCols() + "x" + prefs.gridRows()
                 + "|" + prefs.iconSize() + prefs.labels() + prefs.dock() + prefs.dockCount() + prefs.drawerStyle() + prefs.hiddenApps().hashCode()
-                + "|" + prefs.wallDim() + prefs.fontScale() + prefs.animSpeed() + prefs.iconPack() + prefs.homeLock() + (prefs.droidLayout().isEmpty() ? "0" : "1")
+                + "|" + prefs.wallDim() + prefs.fontScale() + prefs.animSpeed() + prefs.iconPack() + prefs.homeLock() + (prefs.droidLayout().isEmpty() ? "0" : "1") + prefs.droidSearch() + prefs.droidSearchWidth() + prefs.modeCombo()
                 + "|" + prefs.display2Main() + prefs.display2Pick() + prefs.display2Scale() + prefs.display2Width() + prefs.display2Margin() + prefs.display2Dim() + prefs.display2Awake() + prefs.display2Companion();
     }
 
@@ -174,16 +178,12 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     // ── Play ↔ Droid ──
     private void wallpaper(boolean on) {
         if (on) {
-            // A see-through window needs a translucent surface: on an opaque one nothing clears the old frame,
-            // so moving views leave trails and the wallpaper never shows (seen on some tablets / GPUs).
-            getWindow().setFormat(android.graphics.PixelFormat.TRANSLUCENT);
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
             getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
             getWindow().setStatusBarColor(0);
             getWindow().setNavigationBarColor(0);
         } else {
             getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
-            getWindow().setFormat(android.graphics.PixelFormat.OPAQUE);
             getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(skin.palette().bg));
             getWindow().setNavigationBarColor(skin.palette().bg);
         }
@@ -236,7 +236,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                 content.setAlpha(0f); content.setScaleX(1.06f); content.setScaleY(1.06f);
                 content.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start();
             }
-            Toast.makeText(this, Prefs.DROID.equals(mode) ? R.string.pn_droid_now_droid : R.string.pn_droid_now_play, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, prefs.withCombo(getString(Prefs.DROID.equals(mode) ? R.string.pn_droid_now_droid : R.string.pn_droid_now_play)), Toast.LENGTH_SHORT).show();
         };
         if (anim) content.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(170).withEndAction(swap).start();
         else swap.run();
@@ -373,10 +373,14 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             }
         }
         boolean first = down && ev.getRepeatCount() == 0;
-        // L3 + R3 together: Play ↔ Droid
-        if (code == KeyEvent.KEYCODE_BUTTON_THUMBL) thumbL = down;
-        if (code == KeyEvent.KEYCODE_BUTTON_THUMBR) thumbR = down;
-        if (first && thumbL && thumbR && (code == KeyEvent.KEYCODE_BUTTON_THUMBL || code == KeyEvent.KEYCODE_BUTTON_THUMBR)) { toggleMode(); return true; }
+        // Play ↔ Droid shortcut (L3 + R3 by default; Launcher settings › mode)
+        if (down) held.add(code); else held.remove(code);
+        if (first) {
+            int[] combo = Prefs.comboKeys(prefs.modeCombo());
+            boolean inCombo = false, all = combo.length > 0;
+            for (int k : combo) { if (k == code) inCombo = true; if (!held.contains(k)) all = false; }
+            if (inCombo && all) { held.clear(); toggleMode(); return true; }
+        }
         if (droid != null && !quickMenu.showing() && droid.onKey(ev)) return true;
         if (droid != null && (code == KeyEvent.KEYCODE_BUTTON_START || code == KeyEvent.KEYCODE_MENU)) { if (first) openQuickMenu(); return true; }
         if (droid != null && code != KeyEvent.KEYCODE_BUTTON_A) return super.dispatchKeyEvent(ev);

@@ -670,4 +670,22 @@
     <string name="pn_setup_mode_play">Play mode: game console home for gamepads and TVs</string>
     <string name="pn_setup_mode_droid">Droid mode: phone launcher with app drawer and dock</string>
     <string name="pn_setup_mode_note">You can switch any time: L3+R3, the quick menu, or Launcher settings.</string>
+    <string name="pn_ls_combo">Play ↔ Droid shortcut</string>
+    <string name="pn_ls_combo_off">Off</string>
+    <string name="pn_ls_search">Search bar on the home</string>
+    <string name="pn_ls_search_w">Search bar width</string>
+    <string name="pn_sm_pc_hdr">PC HDR on / off</string>
+    <string name="pn_sm_hdr_on">HDR streaming: turn on</string>
+    <string name="pn_sm_hdr_off">HDR streaming: turn off</string>
+    <string name="pn_sm_hdr_msg">HDR is set when a stream starts. Reconnect now to apply it? (Needs an HDR screen on the phone and the PC.)</string>
+    <string name="pn_sm_hdr_reconnect">Reconnect now</string>
+    <string name="pn_sm_hdr_later">Next time</string>
+    <string name="pn_ss_extreme">⚠ Extreme performance</string>
+    <string name="pn_ss_extreme_sub">Lowest delay and fastest response, at the cost of battery, heat and picture quality</string>
+    <string name="pn_ss_extreme_title">⚠ Extreme performance preset</string>
+    <string name="pn_ss_extreme_warn">Every setting that affects speed goes to its limit:\n\n• Streaming: 1080p (or the screen\'s own size), the screen\'s top refresh rate, high bitrate (needs strong 5 GHz Wi-Fi or a cable), lowest-latency frame pacing (may tear or stutter), ultra-low-latency decoding, HDR and audio effects off\n• Phone: launcher at the top refresh rate, faster animations, low-latency Wi-Fi while streaming\n\nBattery drains much faster and the phone gets warm. On weak Wi-Fi the picture can break up or drop out.\n\nFor the PC side use PlayNow PC › Performance › Extreme performance. \'Undo extreme performance\' brings your settings back.</string>
+    <string name="pn_ss_extreme_go">I understand, apply</string>
+    <string name="pn_ss_extreme_done">Extreme performance applied. Undo it here any time.</string>
+    <string name="pn_ss_extreme_undo">Undo extreme performance</string>
+    <string name="pn_ss_extreme_undone">Settings restored</string>
 </resources>

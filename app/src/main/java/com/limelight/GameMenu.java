@@ -245,6 +245,20 @@ public class GameMenu implements Game.GameMenuCallbacks {
         showMenuDialog(getString(R.string.game_menu_send_keys), options.toArray(new MenuOption[options.size()]));
     }
 
+    private boolean hdrOn() { return android.preference.PreferenceManager.getDefaultSharedPreferences(game).getBoolean("checkbox_enable_hdr", false); }
+
+    /** HDR streaming on / off: the stream negotiates it when it starts, so offer to reconnect now. */
+    private void toggleHdr() {
+        boolean on = !hdrOn();
+        android.preference.PreferenceManager.getDefaultSharedPreferences(game).edit().putBoolean("checkbox_enable_hdr", on).apply();
+        hideMenu();
+        new android.app.AlertDialog.Builder(game, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(on ? R.string.pn_sm_hdr_on : R.string.pn_sm_hdr_off)
+                .setMessage(R.string.pn_sm_hdr_msg)
+                .setPositiveButton(R.string.pn_sm_hdr_reconnect, (d, w) -> game.reconnectForSettings())
+                .setNegativeButton(R.string.pn_sm_hdr_later, null).show();
+    }
+
     private void showAdvancedMenu(GameInputDevice device) {
         List<MenuOption> options = new ArrayList<>();
         if (game.allowChangeMouseMode) {
@@ -358,6 +372,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 {R.string.game_menu_task_manager, (Runnable) () -> later(() -> sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE}))},
                 {R.string.game_menu_server_cmd, (Runnable) () -> { hideMenu(); ArrayList<String> c = game.getServerCmds(); if (c.isEmpty()) Toast.makeText(game, R.string.game_dialog_message_server_cmd_empty, Toast.LENGTH_LONG).show(); else showServerCmd(c); }},
                 {R.string.pn_sm_win, (Runnable) () -> later(() -> sendKeys(new short[]{KeyboardTranslator.VK_LWIN}))},
+                // HDR: the PC's Windows HDR (Win + Alt + B) and HDR streaming itself (next connection)
+                {R.string.pn_sm_pc_hdr, (Runnable) () -> later(() -> sendKeys(new short[]{KeyboardTranslator.VK_LWIN, KeyboardTranslator.VK_LMENU, (short) KeyboardTranslator.VK_B}))},
+                {hdrOn() ? R.string.pn_sm_hdr_off : R.string.pn_sm_hdr_on, (Runnable) this::toggleHdr},
         };
         int cw = (w - px.applyAsInt(40) - px.applyAsInt(16)) / 3;
         for (Object[] q : quick) {

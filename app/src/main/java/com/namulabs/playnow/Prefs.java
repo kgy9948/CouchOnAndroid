@@ -157,6 +157,39 @@ public final class Prefs {
     public void buttonHints(boolean on) { sp.edit().putBoolean("button_hints", on).apply(); }
     public void labels(boolean v) { sp.edit().putBoolean("droid_labels", v).apply(); }
     public boolean dock() { return sp.getBoolean("droid_dock", true); }
+    /** Play ↔ Droid shortcut: l3r3 (default) · selstart · l1r1 · l1r1sel · off */
+    public String modeCombo() { return sp.getString("mode_combo", "l3r3"); }
+    public void modeCombo(String v) { sp.edit().putString("mode_combo", v).apply(); }
+    public static final String[] COMBOS = {"l3r3", "selstart", "l1r1", "l1r1sel", "off"};
+    public static int[] comboKeys(String c) {
+        switch (c) {
+            case "selstart": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_SELECT, android.view.KeyEvent.KEYCODE_BUTTON_START};
+            case "l1r1": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1};
+            case "l1r1sel": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1, android.view.KeyEvent.KEYCODE_BUTTON_SELECT};
+            case "off": return new int[0];
+            default: return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_THUMBL, android.view.KeyEvent.KEYCODE_BUTTON_THUMBR};
+        }
+    }
+    public static String comboLabel(String c) {
+        switch (c) {
+            case "selstart": return "SELECT+START";
+            case "l1r1": return "LB+RB";
+            case "l1r1sel": return "LB+RB+SELECT";
+            case "off": return "";
+            default: return "L3+R3";
+        }
+    }
+    /** Put the chosen shortcut into a text that mentions L3+R3 (hints, notes). */
+    public String withCombo(String text) {
+        String l = comboLabel(modeCombo());
+        if (l.isEmpty()) return text.replace(" · L3 + R3 또는", " ·").replace("L3 + R3 or ", "").replace("L3+R3", "").replace("L3 + R3", "").replace(", .", ".");
+        return text.replace("L3 + R3", l).replace("L3+R3", l);
+    }
+    /** Droid search bar: shown, width 40–100 %. */
+    public boolean droidSearch() { return sp.getBoolean("droid_search", true); }
+    public void droidSearch(boolean v) { sp.edit().putBoolean("droid_search", v).apply(); }
+    public int droidSearchWidth() { return sp.getInt("droid_search_w", 100); }
+    public void droidSearchWidth(int v) { sp.edit().putInt("droid_search_w", Math.max(40, Math.min(100, v))).apply(); }
     public void dock(boolean v) { sp.edit().putBoolean("droid_dock", v).apply(); }
     public int dockCount() { return sp.getInt("droid_dock_n", 5); }
     public void dockCount(int v) { sp.edit().putInt("droid_dock_n", v).apply(); }

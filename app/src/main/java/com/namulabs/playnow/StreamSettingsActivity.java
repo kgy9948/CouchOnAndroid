@@ -38,6 +38,10 @@ public class StreamSettingsActivity extends SettingsBase {
         row(R.string.pn_ss_preset_battery, null, v -> preset("1280x720", "60", 10000, "auto", false));
         row(R.string.pn_ss_preset_balanced, null, v -> preset("1920x1080", "60", 20000, "auto", false));
         row(R.string.pn_ss_preset_quality, null, v -> preset(nat, String.valueOf(maxRefresh()), 60000, "auto", true));
+        if (extremeOn()) row(R.string.pn_ss_extreme_undo, null, v -> undoExtreme());
+        else row(R.string.pn_ss_extreme, () -> getString(R.string.pn_ss_extreme_sub), v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.pn_ss_extreme_title).setMessage(R.string.pn_ss_extreme_warn)
+                .setPositiveButton(R.string.pn_ss_extreme_go, (d, w) -> applyExtreme(nat)).setNegativeButton(android.R.string.cancel, null).show());
 
         // ---- Resolution and refresh rate
         header(R.string.pn_ss_display);
@@ -274,6 +278,54 @@ public class StreamSettingsActivity extends SettingsBase {
         sp.edit().putString("list_resolution", res).putString("list_fps", fps).putInt("seekbar_bitrate_kbps", kbps)
                 .putString("video_format", codec).putBoolean("checkbox_enable_hdr", hdr).apply();
         Toast.makeText(this, R.string.pn_ss_preset_applied, Toast.LENGTH_SHORT).show();
+        refreshList();
+    }
+
+    // ── 극한 성능: 지연 · 응답 · 화면 전환 최우선 (바꾸기 전 값을 저장해 두고 되돌림) ──
+    private static final String[] X_KEYS = {"list_resolution", "list_fps", "seekbar_bitrate_kbps", "video_format", "checkbox_enable_hdr", "frame_pacing",
+            "checkbox_ultra_low_latency", "checkbox_enable_perf_overlay", "checkbox_enable_audiofx", "checkbox_reduce_refresh_rate"};
+    private android.content.SharedPreferences xb() { return getSharedPreferences("playnow_extreme", MODE_PRIVATE); }
+    private boolean extremeOn() { return xb().getBoolean("on", false); }
+
+    private void applyExtreme(String nat) {
+        android.content.SharedPreferences.Editor b = xb().edit().clear();
+        for (String k : X_KEYS) {
+            Object v = sp.getAll().get(k);
+            if (v == null) b.putString("x." + k, "\u0000");
+            else if (v instanceof Boolean) b.putString("b." + k, String.valueOf(v));
+            else if (v instanceof Integer) b.putString("i." + k, String.valueOf(v));
+            else b.putString("s." + k, String.valueOf(v));
+        }
+        b.putInt("ui_fps", prefs.uiFps()).putFloat("anim", prefs.animSpeed()).putBoolean("on", true).apply();
+        String[] wh = nat.split("x");
+        long px = Long.parseLong(wh[0]) * Long.parseLong(wh[1]);
+        String res = px > 1920L * 1080 ? "1920x1080" : nat;   // fewer pixels = faster encode · send · decode
+        int fps = maxRefresh();
+        sp.edit().putString("list_resolution", res).putString("list_fps", String.valueOf(fps)).putInt("seekbar_bitrate_kbps", fps >= 100 ? 80000 : 50000)
+                .putString("video_format", "auto").putBoolean("checkbox_enable_hdr", false).putString("frame_pacing", "latency")
+                .putBoolean("checkbox_ultra_low_latency", true).putBoolean("checkbox_enable_perf_overlay", false)
+                .putBoolean("checkbox_enable_audiofx", false).putBoolean("checkbox_reduce_refresh_rate", false).apply();
+        prefs.uiFps(0);           // launcher at the screen's top refresh rate
+        prefs.animSpeed(0.6f);    // quicker transitions
+        com.namulabs.playnow.ui.Bars.frameRate(getWindow(), 0);
+        Toast.makeText(this, R.string.pn_ss_extreme_done, Toast.LENGTH_LONG).show();
+        refreshList();
+    }
+
+    private void undoExtreme() {
+        android.content.SharedPreferences x = xb();
+        android.content.SharedPreferences.Editor e = sp.edit();
+        for (String k : X_KEYS) {
+            if (x.contains("b." + k)) e.putBoolean(k, Boolean.parseBoolean(x.getString("b." + k, "false")));
+            else if (x.contains("i." + k)) e.putInt(k, Integer.parseInt(x.getString("i." + k, "0")));
+            else if (x.contains("s." + k)) e.putString(k, x.getString("s." + k, ""));
+            else e.remove(k);
+        }
+        e.apply();
+        prefs.uiFps(x.getInt("ui_fps", 0));
+        prefs.animSpeed(x.getFloat("anim", 1f));
+        x.edit().clear().apply();
+        Toast.makeText(this, R.string.pn_ss_extreme_undone, Toast.LENGTH_SHORT).show();
         refreshList();
     }
 

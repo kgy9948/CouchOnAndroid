@@ -39,7 +39,9 @@ public class LauncherSettingsActivity extends SettingsBase {
         choice(R.string.pn_ls_orient_play, orientL, orientV, () -> prefs.orient(Prefs.PLAY), v -> { prefs.orient(Prefs.PLAY, v); askForced(v); });
         choice(R.string.pn_ls_orient_droid, orientL, orientV, () -> prefs.orient(Prefs.DROID), v -> { prefs.orient(Prefs.DROID, v); askForced(v); });
         note(getString(R.string.pn_ls_o_note));
-        note(getString(R.string.pn_ls_switch_note));
+        choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
+                Prefs.COMBOS, prefs::modeCombo, prefs::modeCombo);
+        note(prefs.withCombo(getString(R.string.pn_ls_switch_note)));
 
         header(R.string.pn_ls_droid);
         String[] n3to8 = {"3", "4", "5", "6", "7", "8"};
@@ -55,6 +57,9 @@ public class LauncherSettingsActivity extends SettingsBase {
         for (Map.Entry<String, String> e : packs.entrySet()) { pl.add(e.getValue()); pv.add(e.getKey()); }
         choice(R.string.pn_ls_pack, pl.toArray(new String[0]), pv.toArray(new String[0]), prefs::iconPack, prefs::iconPack);
         toggle(R.string.pn_ls_dock, prefs::dock, prefs::dock);
+        toggle(R.string.pn_ls_search, prefs::droidSearch, prefs::droidSearch);
+        choice(R.string.pn_ls_search_w, new String[]{"40%", "50%", "60%", "70%", "80%", "90%", "100%"}, new String[]{"40", "50", "60", "70", "80", "90", "100"},
+                () -> String.valueOf(prefs.droidSearchWidth()), v -> prefs.droidSearchWidth(Integer.parseInt(v)));
         String[] d = {"3", "4", "5", "6", "7"};
         choice(R.string.pn_ls_dock_n, d, d, () -> String.valueOf(prefs.dockCount()), v -> prefs.dockCount(Integer.parseInt(v)));
         choice(R.string.pn_ls_drawer, new String[]{getString(R.string.pn_ls_drawer_grid), getString(R.string.pn_ls_drawer_list)},

@@ -4220,6 +4220,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         prefConfig.enableTouchSensitivity = !prefConfig.enableTouchSensitivity;
     }
 
+    /** Settings that are fixed when the stream starts (HDR…): leave and come straight back to the same game. */
+    public void reconnectForSettings() {
+        Intent again = new Intent(getIntent());
+        again.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Context app = getApplicationContext();
+        disconnect();
+        new Handler(Looper.getMainLooper()).postDelayed(() -> app.startActivity(again), 900);
+    }
+
     public void disconnect() {
         if (prefConfig.smartClipboardSync) {
             getClipboard(-1);

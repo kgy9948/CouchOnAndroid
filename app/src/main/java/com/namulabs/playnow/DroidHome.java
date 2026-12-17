@@ -185,7 +185,18 @@ public final class DroidHome {
             return wi;
         });
 
-        col.addView(searchBar(), new LinearLayout.LayoutParams(-1, px(48)));
+        if (prefs.droidSearch()) {   // optional; width 40–100 %, centred, kept off the screen edges
+            FrameLayout sbw = new FrameLayout(act);
+            FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(-1, px(48), Gravity.CENTER_HORIZONTAL);
+            sbw.addView(searchBar(), slp);
+            sbw.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                int w = Math.round((r - l - px(24)) * prefs.droidSearchWidth() / 100f);
+                View sb = sbw.getChildAt(0);
+                if (sb.getLayoutParams().width != w) { sb.getLayoutParams().width = w; sb.post(sb::requestLayout); }
+            });
+            sbw.setPadding(px(12), px(4), px(12), 0);
+            col.addView(sbw, new LinearLayout.LayoutParams(-1, px(52)));
+        }
         pager = new Pager(act);
         col.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1));
         dots = new LinearLayout(act);
@@ -204,7 +215,7 @@ public final class DroidHome {
         dock.setOnDragListener(this::onDockDrag);
 
         if (prefs.buttonHints()) {
-            TextView hb = label(act.getString(R.string.pn_hints_droid), 11.5f, 0xCCFFFFFF);
+            TextView hb = label(prefs.withCombo(act.getString(R.string.pn_hints_droid)), 11.5f, 0xCCFFFFFF);
             hb.setGravity(Gravity.CENTER);
             hb.setShadowLayer(px(3), 0, px(1), 0xCC000000);
             hb.setPadding(px(8), 0, px(8), px(4));
@@ -220,7 +231,7 @@ public final class DroidHome {
     private LinearLayout mainCol, drawerCol;
 
     private void applyInsets() {
-        if (mainCol != null) mainCol.setPadding(ins[0], ins[1], ins[2], ins[3]);
+        if (mainCol != null) mainCol.setPadding(ins[0] + px(6), ins[1], ins[2] + px(6), ins[3]);   // focus rings stay on screen
         if (drawerCol != null) drawerCol.setPadding(px(14) + ins[0], ins[1] + px(8), px(14) + ins[2], ins[3] + px(8));
     }
 
@@ -1240,6 +1251,15 @@ public final class DroidHome {
             });
         }
 
+        private void cancelGestures(MotionEvent e) {
+            MotionEvent c = MotionEvent.obtain(e);
+            c.setAction(MotionEvent.ACTION_CANCEL);
+            gd.onTouchEvent(c);
+            c.recycle();
+        }
+
+        @Override public boolean onInterceptHoverEvent(MotionEvent e) { return false; }
+
         void go(int p) {
             int n = getChildCount();
             if (n == 0) return;
@@ -1271,7 +1291,8 @@ public final class DroidHome {
                     if (vt != null) vt.recycle();
                     vt = android.view.VelocityTracker.obtain();
                     vt.addMovement(e);
-                    gd.onTouchEvent(e);
+                    // no gd here: a tap on an icon never reaches us again (no UP), so its long-press timer would fire
+                    // and open the empty-area menu. Empty-area touches come to onTouchEvent instead.
                     return false;
                 case MotionEvent.ACTION_MOVE: {
                     float dx = e.getX() - downX, dy = e.getY() - downY;
@@ -1297,6 +1318,7 @@ public final class DroidHome {
                     if (!horiz && !vert) {
                         if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)) horiz = true;
                         else if (Math.abs(dy) > slop * 2) vert = true;
+                        if (horiz || vert) cancelGestures(e);   // a swipe is not a long press
                     }
                     if (horiz) { offset = dx; if ((cur == 0 && dx > 0) || (cur == getChildCount() - 1 && dx < 0)) offset = dx / 3; place(offset); }
                     return true;
