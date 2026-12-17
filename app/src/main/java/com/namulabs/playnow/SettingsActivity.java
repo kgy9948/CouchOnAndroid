@@ -68,7 +68,7 @@ public class SettingsActivity extends SettingsBase {
         toggle(R.string.pn_set_auto_connect, prefs::autoConnect, prefs::autoConnect);
         link(R.string.pn_set_stream_settings, new Intent(this, StreamSettingsActivity.class));
         link(R.string.pn_set_stream_advanced, new Intent(this, StreamSettings.class));
-        link(R.string.pn_add_pc, new Intent(this, AddComputerManually.class));
+        row(getString(R.string.pn_add_pc), null, v -> AddPcSheet.show(this, dialog(), d -> android.widget.Toast.makeText(this, R.string.pn_addpc_added, android.widget.Toast.LENGTH_SHORT).show()));
 
         header(R.string.pn_set_retro);
         row(R.string.pn_set_rom_folders, () -> String.valueOf(prefs.romFolders().size()), v -> editFolders());

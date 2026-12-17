@@ -21,7 +21,9 @@ public final class Sfx {
     private static String loadedTheme = "";
     private static boolean on = true;
     private static float volume = 0.7f;
-    private static long lastMove;
+    private static long lastMove, pendingAt;
+    private static int pendingId;
+    private static final java.util.Set<Integer> loaded = new java.util.HashSet<>();
 
     private Sfx() {}
 
@@ -46,13 +48,27 @@ public final class Sfx {
         Context app = c.getApplicationContext();
         if (pool == null) {
             pool = new SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setUsage(AudioAttributes.USAGE_GAME)   // media volume (system sounds are often muted on phones)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+            // a sound asked for before it finished loading (the boot sound on a cold start) plays once ready
+            pool.setOnLoadCompleteListener((sp, sampleId, status) -> {
+                synchronized (Sfx.class) {
+                    loaded.add(sampleId);
+                    if (status == 0 && pendingId == sampleId && System.currentTimeMillis() - pendingAt < 1500) {
+                        sp.play(sampleId, volume, volume, 1, 0, 1f);
+                        pendingId = 0;
+                    }
+                }
+            });
         }
-        for (Integer id : ids.values()) pool.unload(id);
+        for (Integer id : ids.values()) { pool.unload(id); loaded.remove(id); }
         ids.clear();
         for (String k : new String[]{MOVE, SELECT, BACK, TOGGLE, LAUNCH, ERROR, BOOT}) {
-            int res = app.getResources().getIdentifier("sfx_" + theme + "_" + k, "raw", app.getPackageName());
+            String name = "sfx_" + theme + "_" + k;
+            int res = app.getResources().getIdentifier(name, "raw", app.getPackageName());
+            if (res == 0) res = app.getResources().getIdentifier(name, "raw", "com.limelight");
+            if (res == 0) try { res = com.limelight.R.raw.class.getField(name).getInt(null); } catch (Exception ignored) {}
+            if (res == 0) android.util.Log.w("PlayNowSfx", "missing sound " + name);
             if (res != 0) ids.put(k, pool.load(app, res, 1));
         }
         loadedTheme = theme;
@@ -66,6 +82,10 @@ public final class Sfx {
             lastMove = now;
         }
         Integer id = ids.get(kind);
-        if (id != null) pool.play(id, volume, volume, 1, 0, 1f);
+        if (id == null) return;
+        synchronized (Sfx.class) {
+            if (!loaded.contains(id)) { pendingId = id; pendingAt = System.currentTimeMillis(); return; }
+        }
+        pool.play(id, volume, volume, 1, 0, 1f);
     }
 }

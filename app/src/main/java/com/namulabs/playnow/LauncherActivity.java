@@ -500,12 +500,22 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         if (pc.state != ComputerDetails.State.ONLINE) { wake(pc); return; }
         if (pc.pairState != PairingManager.PairState.PAIRED) { pair(pc); return; }
         List<NvApp> apps = catalog.stream.apps(pc.uuid);
-        NvApp target = pc.playNowHost ? Catalog.playNowApp(apps) : null;
-        if (target != null) { startStream(pc, target, null, false); return; }
+        if (pc.playNowHost && !apps.isEmpty()) {
+            // PlayNow Host: versions, then PlayNow home / Steam Big Picture / Xbox mode / Desktop (or the remembered one)
+            ComputerManagerService.ComputerManagerBinder b = catalog.stream.binder();
+            AudioOut.HttpSource src = b == null ? null : pcHttp(pc, b.getUniqueId());
+            PcLink.connect(this, pc.uuid, pc.name, apps, src, app -> startStream(pc, app, null, false));
+            return;
+        }
         if (apps.isEmpty()) { catalog.stream.refresh(pc.uuid); Toast.makeText(this, R.string.pn_refresh, Toast.LENGTH_SHORT).show(); return; }
         String[] names = new String[apps.size()];
         for (int i = 0; i < names.length; i++) names[i] = apps.get(i).getAppName();
         dialog = builder().setTitle(pc.name).setItems(names, (d, w) -> startStream(pc, apps.get(w), null, false)).show();
+    }
+
+    private AudioOut.HttpSource pcHttp(ComputerDetails pc, String uid) {
+        return () -> new NvHTTP(ServerHelper.getCurrentAddressFromComputer(pc), pc.httpsPort, uid, pc.serverCert,
+                com.limelight.binding.PlatformBinding.getCryptoProvider(this));
     }
 
     private void startStream(ComputerDetails pc, NvApp app, Tile tile, boolean vdisplay) {
@@ -576,8 +586,17 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     private void action(String id) {
         switch (id) {
             case "act:add_pc":
-                openingOwn = true;
-                safeStart(new Intent(this, AddComputerManually.class));
+                AddPcSheet.show(this, builder(), d -> {
+                    catalog.stream.start();
+                    if (d.uuid == null) return;
+                    catalog.stream.refresh(d.uuid);
+                    // not paired yet: go straight to the PIN step
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                        ComputerManagerService.ComputerManagerBinder b = catalog.stream.binder();
+                        ComputerDetails pc = b == null ? null : b.getComputer(d.uuid);
+                        if (pc != null && pc.pairState != PairingManager.PairState.PAIRED) pair(pc);
+                    }, 1200);
+                });
                 break;
             case "act:add_rom_folder":
                 pickRomFolder(this);
@@ -649,6 +668,12 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                     AudioOut.HttpSource src = () -> new NvHTTP(ServerHelper.getCurrentAddressFromComputer(pc), pc.httpsPort, uid, pc.serverCert,
                             com.limelight.binding.PlatformBinding.getCryptoProvider(this));
                     add(labels, acts, getString(R.string.pn_audio_title), () -> AudioOut.show(this, src));
+                    if (pc.playNowHost) {
+                        add(labels, acts, getString(R.string.pn_target_menu, PcLink.label(this, PcLink.remembered(this, pc.uuid))),
+                                () -> PcLink.choose(this, pc.uuid, pc.name, catalog.stream.apps(pc.uuid), null, app -> startStream(pc, app, null, false), true));
+                        add(labels, acts, getString(R.string.pn_target_setting), () -> PcLink.changeRemembered(this, pc.uuid, pc.name, null));
+                        add(labels, acts, getString(R.string.pn_ver_update_pc), () -> PcLink.updatePc(this, src, null));
+                    }
                     add(labels, acts, getString(R.string.pn_speed_title), () -> {
                         try { SpeedTest.show(this, ServerHelper.getCurrentAddressFromComputer(pc).address, src); } catch (Exception ignored) {}
                     });
@@ -750,14 +775,14 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             final int[] left = {8};
             AlertDialog d = builder().setTitle(getString(R.string.pn_play_on_pc, pc.name))
                     .setMessage(getString(R.string.pn_auto_connect_msg, pc.name) + "  " + left[0])
-                    .setPositiveButton(R.string.pn_start, (x, w) -> startStream(pc, app, null, false))
+                    .setPositiveButton(R.string.pn_start, (x, w) -> openPc(pc))
                     .setNegativeButton(R.string.pn_cancel, null).show();
             dialog = d;
             Runnable count = new Runnable() {
                 @Override public void run() {
                     if (!d.isShowing()) return;
                     left[0]--;
-                    if (left[0] <= 0) { d.dismiss(); startStream(pc, app, null, false); return; }
+                    if (left[0] <= 0) { d.dismiss(); openPc(pc); return; }   // versions + launch choice (or the remembered one)
                     d.setMessage(getString(R.string.pn_auto_connect_msg, pc.name) + "  " + left[0]);
                     main.postDelayed(this, 1000);
                 }

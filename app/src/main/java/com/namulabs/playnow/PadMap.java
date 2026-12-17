@@ -63,6 +63,20 @@ public final class PadMap {
         save(c, key, m);
     }
 
+    // ── What the PC sees (per controller model) ──
+    public static final String[] TYPES = {"auto", "xbox", "ps", "switch", "dinput"};
+    /** Set in the controller-arrival capabilities: the type was picked on purpose (PlayNow Host honors it). */
+    public static final short EXPLICIT = (short) 0x8000;
+
+    public static String type(Context c, String key) { return sp(c).getString("t:" + key, "auto"); }
+
+    public static void setType(Context c, String key, String t) {
+        if ("auto".equals(t)) sp(c).edit().remove("t:" + key).apply(); else sp(c).edit().putString("t:" + key, t).apply();
+    }
+
+    /** Nintendo layout: A/B and X/Y by position, so the swap happens before the PC (an Xbox pad) sees it. */
+    public static boolean nintendo(Context c, int vid, int pid, String name) { return "switch".equals(type(c, key(vid, pid, name))); }
+
     public static synchronized void clear(Context c, String key) {
         cache.remove(key);
         sp(c).edit().remove(key).apply();

@@ -116,7 +116,7 @@ public class ControllersActivity extends SettingsBase implements InputManager.In
         row(getString(R.string.pn_pad_method), () -> method(d), v -> details(d));
         row(getString(R.string.pn_pad_inputs), () -> inputs(d), v -> details(d));
         row(getString(R.string.pn_pad_features), () -> features(d), v -> details(d));
-        row(getString(R.string.pn_pad_pc), () -> pcType(d), v -> details(d));
+        row(getString(R.string.pn_pad_pc), () -> pcType(d), v -> pickType(d));
         row(getString(R.string.pn_pad_test), null, v -> openOverlay(d, false));
         row(getString(R.string.pn_pad_remap), () -> {
             int n = PadMap.get(this, key).size();
@@ -232,7 +232,29 @@ public class ControllersActivity extends SettingsBase implements InputManager.In
         return p.isEmpty() ? getString(R.string.pn_pad_no_features) : join(p);
     }
 
+    private String[] typeLabels() {
+        return new String[] { getString(R.string.pn_pad_pc_auto), getString(R.string.pn_pad_pc_xbox), getString(R.string.pn_pad_pc_ps),
+                getString(R.string.pn_pad_pc_ns), getString(R.string.pn_pad_pc_di) };
+    }
+
+    private void pickType(InputDevice d) {
+        String k = PadMap.key(d);
+        int cur = java.util.Arrays.asList(PadMap.TYPES).indexOf(PadMap.type(this, k));
+        dialog().setTitle(R.string.pn_pad_pc).setSingleChoiceItems(typeLabels(), Math.max(0, cur), (dlg, w) -> {
+            dlg.dismiss();
+            PadMap.setType(this, k, PadMap.TYPES[w]);
+            refresh();
+        }).setNeutralButton(R.string.pn_pad_pc_note_btn, (dlg, w) -> dialog().setTitle(R.string.pn_pad_pc).setMessage(R.string.pn_pad_pc_note).setPositiveButton(android.R.string.ok, null).show()).show();
+    }
+
     private String pcType(InputDevice d) {
+        String chosen = PadMap.type(this, PadMap.key(d));
+        if (!"auto".equals(chosen)) return typeLabels()[java.util.Arrays.asList(PadMap.TYPES).indexOf(chosen)];
+        return getString(R.string.pn_pad_pc_auto);
+    }
+
+    @SuppressWarnings("unused")
+    private String pcTypeGuess(InputDevice d) {
         byte t;
         switch (d.getVendorId()) {
             case 0x045e: t = MoonBridge.LI_CTYPE_XBOX; break;

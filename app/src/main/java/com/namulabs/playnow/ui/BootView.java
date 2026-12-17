@@ -78,14 +78,24 @@ public class BootView extends View {
         setElevation(100 * dp);
         word.setTextAlign(Paint.Align.CENTER);
         word.setTypeface(Typeface.create(CROSS.equals(kind) ? "sans-serif-light" : METRO.equals(kind) ? "sans-serif-condensed" : "sans-serif-medium", Typeface.NORMAL));
+        // Frame clock: each frame advances at most 1/30 s, so a busy start-up pauses the animation
+        // instead of skipping to its end (ValueAnimator follows the wall clock).
         anim = ValueAnimator.ofFloat(0f, 1f);
-        anim.setDuration(COMPACT.equals(kind) ? 1700 : 2000);
+        anim.setDuration(Long.MAX_VALUE / 4);
         anim.setInterpolator(new LinearInterpolator());
-        anim.addUpdateListener(x -> { t = (float) x.getAnimatedValue(); invalidate(); });
-        anim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator x) { finish(); }
+        final float dur = COMPACT.equals(kind) ? 1.7f : 2.0f;
+        anim.addUpdateListener(x -> {
+            long now = System.nanoTime();
+            if (lastFrame != 0) t = Math.min(1f, t + Math.min((now - lastFrame) / 1e9f, 1f / 30f) / dur);
+            lastFrame = now;
+            invalidate();
+            if (t >= 1f) finish();
         });
+        startedAt = android.os.SystemClock.uptimeMillis();
     }
+
+    private long lastFrame, startedAt;
+    private boolean sawDown;
 
     private void finish() {
         if (ending) return;
@@ -96,8 +106,17 @@ public class BootView extends View {
         }).start();
     }
 
-    @Override public boolean onTouchEvent(MotionEvent e) { if (e.getAction() == MotionEvent.ACTION_UP) finish(); return true; }
-    @Override public boolean dispatchKeyEvent(KeyEvent e) { if (e.getAction() == KeyEvent.ACTION_UP) finish(); return true; }
+    // Skip only with a new press made while the boot screen shows (not the release of the button that opened it)
+    private boolean fresh(long downTime) { return downTime >= startedAt + 250; }
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        if (e.getAction() == MotionEvent.ACTION_DOWN) sawDown = fresh(e.getDownTime());
+        else if (e.getAction() == MotionEvent.ACTION_UP && sawDown) finish();
+        return true;
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_UP && e.getRepeatCount() == 0 && fresh(e.getDownTime())) finish();
+        return true;
+    }
 
     /** 0..1 progress of t inside [a, b], eased out. */
     private float seg(float a, float b) {

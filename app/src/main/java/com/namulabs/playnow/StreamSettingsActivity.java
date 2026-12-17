@@ -34,6 +34,7 @@ public class StreamSettingsActivity extends SettingsBase {
 
         header(R.string.pn_ss_presets);
         row(R.string.pn_speed_title, null, v -> withPc((host, src) -> SpeedTest.show(this, host, src)));
+        row(R.string.pn_target_setting, null, v -> pickPc(pc -> PcLink.changeRemembered(this, pc.uuid, pc.name, null)));
         row(R.string.pn_ss_preset_battery, null, v -> preset("1280x720", "60", 10000, "auto", false));
         row(R.string.pn_ss_preset_balanced, null, v -> preset("1920x1080", "60", 20000, "auto", false));
         row(R.string.pn_ss_preset_quality, null, v -> preset(nat, String.valueOf(maxRefresh()), 60000, "auto", true));
@@ -100,6 +101,11 @@ public class StreamSettingsActivity extends SettingsBase {
         // ---- Controllers and input
         header(R.string.pn_ss_controls);
         toggle(R.string.pn_ss_rumble, () -> sp.getBoolean("checkbox_enable_rumble", true), v -> bool("checkbox_enable_rumble", v));
+        choice(R.string.pn_ss_rumble_strength, new String[]{"25%", "50%", "75%", "100%", "125%", "150%"}, new String[]{"25", "50", "75", "100", "125", "150"},
+                () -> String.valueOf(sp.getInt("seekbar_vibrate_fallback_strength", 100)),
+                v -> sp.edit().putInt("seekbar_vibrate_fallback_strength", Integer.parseInt(v)).apply());
+        toggle(R.string.pn_ss_rumble_phone, () -> sp.getBoolean("checkbox_vibrate_fallback", true), v -> bool("checkbox_vibrate_fallback", v));
+        note(getString(R.string.pn_ss_rumble_note));
         toggle(R.string.pn_ss_flip, () -> sp.getBoolean("checkbox_flip_face_buttons", false), v -> bool("checkbox_flip_face_buttons", v));
         toggle(R.string.pn_ss_motion, () -> sp.getBoolean("checkbox_gamepad_motion_sensors", true), v -> bool("checkbox_gamepad_motion_sensors", v));
         toggle(R.string.pn_ss_back_guide, () -> sp.getBoolean("checkbox_back_as_guide", false), v -> bool("checkbox_back_as_guide", v));
@@ -275,20 +281,23 @@ public class StreamSettingsActivity extends SettingsBase {
 
     /** A paired PC for the streaming sound / connection test (asks when there are several). */
     private void withPc(WithPc go) {
+        String uid = new com.limelight.computers.IdentityManager(this).getUniqueId();
+        pickPc(pc -> {
+            com.limelight.nvstream.http.ComputerDetails.AddressTuple at = pc.activeAddress != null ? pc.activeAddress
+                    : pc.localAddress != null ? pc.localAddress : pc.manualAddress != null ? pc.manualAddress : pc.remoteAddress != null ? pc.remoteAddress : pc.ipv6Address;
+            if (at == null) return;
+            go.go(at.address, () -> new com.limelight.nvstream.http.NvHTTP(at, pc.httpsPort, uid, pc.serverCert,
+                    com.limelight.binding.PlatformBinding.getCryptoProvider(this)));
+        });
+    }
+
+    private void pickPc(PcGo start) {
         java.util.List<com.limelight.nvstream.http.ComputerDetails> pcs = new java.util.ArrayList<>();
         com.limelight.computers.ComputerDatabaseManager db = new com.limelight.computers.ComputerDatabaseManager(this);
         try {
             for (com.limelight.nvstream.http.ComputerDetails c : db.getAllComputers()) if (c.serverCert != null) pcs.add(c);
         } finally { db.close(); }
         if (pcs.isEmpty()) { android.widget.Toast.makeText(this, R.string.pn_audio_no_pc, android.widget.Toast.LENGTH_LONG).show(); return; }
-        String uid = new com.limelight.computers.IdentityManager(this).getUniqueId();
-        PcGo start = pc -> {
-            com.limelight.nvstream.http.ComputerDetails.AddressTuple at = pc.activeAddress != null ? pc.activeAddress
-                    : pc.localAddress != null ? pc.localAddress : pc.manualAddress != null ? pc.manualAddress : pc.remoteAddress != null ? pc.remoteAddress : pc.ipv6Address;
-            if (at == null) return;
-            go.go(at.address, () -> new com.limelight.nvstream.http.NvHTTP(at, pc.httpsPort, uid, pc.serverCert,
-                    com.limelight.binding.PlatformBinding.getCryptoProvider(this)));
-        };
         if (pcs.size() == 1) { start.go(pcs.get(0)); return; }
         String[] names = new String[pcs.size()];
         for (int i = 0; i < names.length; i++) names[i] = pcs.get(i).name;

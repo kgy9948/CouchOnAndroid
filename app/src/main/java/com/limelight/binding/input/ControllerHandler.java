@@ -2162,6 +2162,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
     }
 
+    /** PlayNow: rumble strength (Stream settings) for every motor, not only the phone fallback. */
+    private short pnStrength(short v) {
+        return (short) Math.min(((v & 0xffff) * prefConfig.vibrateFallbackToDeviceStrength) / 100, 0xfffe);
+    }
+
     public void handleRumble(short controllerNumber, short lowFreqMotor, short highFreqMotor) {
         boolean foundMatchingDevice = false;
         boolean vibrated = false;
@@ -2169,6 +2174,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (stopped) {
             return;
         }
+        lowFreqMotor = pnStrength(lowFreqMotor);
+        highFreqMotor = pnStrength(highFreqMotor);
 
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);
@@ -2180,7 +2187,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 deviceContext.highFreqMotor = highFreqMotor;
 
                 // Prefer the documented Android 12 rumble API which can handle dual vibrators on PS/Xbox controllers
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && deviceContext.vibratorManager != null) {
+                // (PlayNow: only when the controller really has motors, so the phone fallback still works)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && deviceContext.vibratorManager != null
+                        && deviceContext.vibratorManager.getVibratorIds().length > 0) {
                     vibrated = true;
                     if (deviceContext.quadVibrators) {
                         rumbleQuadVibrators(deviceContext.vibratorManager,
@@ -2222,18 +2231,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 rumbleSingleVibrator(deviceVibrator, lowFreqMotor, highFreqMotor);
             }
             else if (foundMatchingDevice && !vibrated && prefConfig.vibrateFallbackToDevice) {
-                // We found a device to vibrate but it didn't have rumble support. The user
-                // has requested us to vibrate the device in this case.
-
-                // We cast the unsigned short value to a signed int before multiplying by
-                // the preferred strength. The resulting value is capped at 65534 before
-                // we cast it back to a short so it doesn't go above 100%.
-                short lowFreqMotorAdjusted = (short)(Math.min((((lowFreqMotor & 0xffff)
-                        * prefConfig.vibrateFallbackToDeviceStrength) / 100), Short.MAX_VALUE*2));
-                short highFreqMotorAdjusted = (short)(Math.min((((highFreqMotor & 0xffff)
-                        * prefConfig.vibrateFallbackToDeviceStrength) / 100), Short.MAX_VALUE*2));
-
-                rumbleSingleVibrator(deviceVibrator, lowFreqMotorAdjusted, highFreqMotorAdjusted);
+                // The controller has no motors: vibrate the phone / handheld (strength already applied)
+                rumbleSingleVibrator(deviceVibrator, lowFreqMotor, highFreqMotor);
             }
         }
     }
@@ -2242,6 +2241,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (stopped) {
             return;
         }
+        leftTrigger = pnStrength(leftTrigger);
+        rightTrigger = pnStrength(rightTrigger);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             for (int i = 0; i < inputDeviceContexts.size(); i++) {
@@ -2473,6 +2474,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         keyCode = com.namulabs.playnow.PadMap.map(activityContext, context.vendorId, context.productId, context.name, keyCode);
         if (keyCode == com.namulabs.playnow.PadMap.DISABLED) {
             return true;
+        }
+        if (com.namulabs.playnow.PadMap.nintendo(activityContext, context.vendorId, context.productId, context.name)) {
+            keyCode = handleFlipFaceButtons(keyCode);
         }
 
         if (prefConfig.flipFaceButtons) {
@@ -2726,6 +2730,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         keyCode = com.namulabs.playnow.PadMap.map(activityContext, context.vendorId, context.productId, context.name, keyCode);
         if (keyCode == com.namulabs.playnow.PadMap.DISABLED) {
             return true;
+        }
+        if (com.namulabs.playnow.PadMap.nintendo(activityContext, context.vendorId, context.productId, context.name)) {
+            keyCode = handleFlipFaceButtons(keyCode);
         }
 
         if (prefConfig.flipFaceButtons) {
@@ -3369,6 +3376,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 if (hasButtonUnderTouchpad(inputDevice, type)) {
                     supportedButtonFlags |= ControllerPacket.TOUCHPAD_FLAG;
                 }
+            }
+
+            // PlayNow: what the PC sees, picked per controller (Settings > Controllers). Windows can only make
+            // Xbox 360 and DualShock 4 pads, so Switch = Xbox with the Nintendo layout, DirectInput = DualShock 4 (HID).
+            switch (com.namulabs.playnow.PadMap.type(activityContext, com.namulabs.playnow.PadMap.key(inputDevice))) {
+                case "xbox": case "switch":
+                    reportedType = MoonBridge.LI_CTYPE_XBOX; capabilities |= com.namulabs.playnow.PadMap.EXPLICIT; break;
+                case "ps": case "dinput":
+                    reportedType = MoonBridge.LI_CTYPE_PS; capabilities |= com.namulabs.playnow.PadMap.EXPLICIT; break;
+                default: break;   // auto: PlayNow Host makes an Xbox pad (seen by every PC app); other hosts decide themselves
             }
 
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
