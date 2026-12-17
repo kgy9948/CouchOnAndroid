@@ -425,7 +425,11 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                 if (first && s.focused() != null) toggleFavorite(s.focused());
                 return true;
             case KeyEvent.KEYCODE_BUTTON_B:
-                if (ev.getAction() == KeyEvent.ACTION_UP) onBackPressed();
+                if (ev.getAction() == KeyEvent.ACTION_UP) {
+                    // On the home itself B opens the quick menu; on release, so this same press cannot close it again
+                    if (!quickMenu.showing() && Section.HOME.equals(s.section())) openQuickMenu();
+                    else onBackPressed();
+                }
                 return true;
             default:
                 break;
