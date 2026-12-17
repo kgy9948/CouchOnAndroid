@@ -72,19 +72,32 @@ public class SettingsActivity extends SettingsBase {
         });
 
         header(R.string.pn_set_android);
+        row(getString(R.string.pn_sys_title), null, v -> startActivity(new Intent(this, SystemSettingsActivity.class)));
         link(R.string.pn_set_android_settings, new Intent(Settings.ACTION_SETTINGS));
-        link(R.string.pn_set_wifi, new Intent(Settings.ACTION_WIFI_SETTINGS));
-        link(R.string.pn_set_bt, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-        link(R.string.pn_set_display, new Intent(Settings.ACTION_DISPLAY_SETTINGS));
-        link(R.string.pn_set_sound, new Intent(Settings.ACTION_SOUND_SETTINGS));
-        link(R.string.pn_set_battery, new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));
-        link(R.string.pn_set_apps_android, new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
-        link(R.string.pn_set_storage, new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
-        link(R.string.pn_set_dev, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+
+        header(R.string.pn_upd_title);
+        row(getString(R.string.pn_upd_version), () -> "v" + Updater.current(), v -> {});
+        row(getString(R.string.pn_upd_check), () -> updStatus, v -> checkUpdate());
+        toggle(R.string.pn_upd_auto, () -> Updater.auto(this), v -> Updater.auto(this, v));
+        toggle(R.string.pn_upd_previews, () -> Updater.previews(this), v -> Updater.previews(this, v));
+        link(R.string.pn_upd_all, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + Updater.REPO + "/releases")));
 
         header(R.string.pn_set_about);
         note(getString(R.string.pn_about_text) + "\n\nv" + BuildConfig.VERSION_NAME);
         link(R.string.pn_set_about, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kgy9948/PlayNowAndroid")));
+    }
+
+    private String updStatus = "";
+
+    private void checkUpdate() {
+        updStatus = getString(R.string.pn_upd_checking);
+        refresh();
+        Updater.check(this, (r, err) -> {
+            if (err != null) updStatus = getString(R.string.pn_upd_failed, err);
+            else if (r == null) updStatus = getString(R.string.pn_upd_latest);
+            else { updStatus = "v" + r.version; Updater.offer(this, r, false); }
+            refresh();
+        });
     }
 
     private void editFolders() {

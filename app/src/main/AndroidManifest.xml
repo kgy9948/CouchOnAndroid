@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -92,6 +94,7 @@
              in each activity even though it is implied by targeting API 24+ -->
 
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name=".PcView"
             android:exported="true"
             android:resizeableActivity="true"
@@ -105,6 +108,7 @@
 
         <!-- PlayNow home launcher (also the app's entry in the app drawer) -->
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name="com.namulabs.playnow.LauncherActivity"
             android:exported="true"
             android:launchMode="singleTask"
@@ -130,12 +134,21 @@
             </intent-filter>
         </activity>
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name="com.namulabs.playnow.SettingsActivity"
             android:exported="false"
             android:resizeableActivity="true"
             android:theme="@style/PlayNow.Settings"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout" />
         <activity
+            android:screenOrientation="sensorLandscape"
+            android:name="com.namulabs.playnow.SystemSettingsActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:theme="@style/PlayNow.Settings"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout" />
+        <activity
+            android:screenOrientation="sensorLandscape"
             android:name="com.namulabs.playnow.StreamSettingsActivity"
             android:exported="false"
             android:resizeableActivity="true"
@@ -143,6 +156,7 @@
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout" />
         <!-- Small hack to support launcher shortcuts without relaunching over and over again when the back button is pressed -->
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name=".ShortcutTrampoline"
             android:noHistory="true"
             android:exported="true"
@@ -163,6 +177,7 @@
             </intent-filter>
         </activity>
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name=".AppView"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"
@@ -171,6 +186,7 @@
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name=".ProfilesActivity"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"
@@ -180,6 +196,7 @@
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name=".EditProfileActivity"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"
@@ -189,7 +206,8 @@
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
-        <activity android:name=".utils.ExternalDisplayControlActivity"
+        <activity
+            android:screenOrientation="sensorLandscape" android:name=".utils.ExternalDisplayControlActivity"
             android:exported="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
             android:excludeFromRecents="true"
@@ -197,6 +215,7 @@
             android:taskAffinity=""
             android:theme="@style/ExternalDisplayControllerTheme"/>
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name=".preferences.StreamSettings"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"
@@ -208,6 +227,7 @@
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name=".preferences.AddComputerManually"
             android:exported="true"
             android:resizeableActivity="true"
@@ -226,6 +246,7 @@
             </intent-filter>
         </activity>
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name=".Game"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
             android:noHistory="true"
@@ -261,6 +282,7 @@
             android:label="Usb Driver Service" />
 
         <activity
+            android:screenOrientation="sensorLandscape"
             android:name=".HelpActivity"
             android:resizeableActivity="true"
             android:enableOnBackInvokedCallback="true"
@@ -270,7 +292,8 @@
         </activity>
 
 
-        <activity android:name=".DebugInfoActivity"
+        <activity
+            android:screenOrientation="sensorLandscape" android:name=".DebugInfoActivity"
             android:launchMode="singleTask"/>
 
         <!-- 无障碍 实体键盘 屏蔽某些快捷键 -->

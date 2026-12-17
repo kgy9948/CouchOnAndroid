@@ -148,6 +148,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         catalog.stream.start();
         catalog.reloadRoms();
         catalog.reloadApps();
+        Updater.autoCheck(this);
         main.removeCallbacks(ticker);
         main.post(ticker);
         refreshDisplays();
@@ -580,7 +581,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             case "set:sound": i = new Intent(Settings.ACTION_SOUND_SETTINGS); break;
             case "set:battery": i = new Intent(Intent.ACTION_POWER_USAGE_SUMMARY); break;
             case "set:home_app": i = new Intent(Settings.ACTION_HOME_SETTINGS); break;
-            case "set:android": i = new Intent(Settings.ACTION_SETTINGS); break;
+            case "set:android": i = new Intent(this, SystemSettingsActivity.class); break;
         }
         if (i == null) return;
         try { startActivity(i); } catch (Exception e) { safeStart(new Intent(Settings.ACTION_SETTINGS)); }

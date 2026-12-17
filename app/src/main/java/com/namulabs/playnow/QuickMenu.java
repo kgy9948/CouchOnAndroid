@@ -110,7 +110,7 @@ public final class QuickMenu {
         quick.addView(round('B', R.string.pn_qm_bt, v -> start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))));
         quick.addView(round('N', R.string.pn_qm_notifications, v -> expandNotifications()));
         quick.addView(round('O', R.string.pn_sec_settings, v -> { hide(); l.onLauncherSettings(); }));
-        quick.addView(round('A', R.string.pn_qm_settings, v -> start(new Intent(Settings.ACTION_SETTINGS))));
+        quick.addView(round('A', R.string.pn_qm_settings, v -> start(new Intent(act, SystemSettingsActivity.class))));
         panel.addView(quick);
 
         panel.addView(label(R.string.pn_qm_volume));

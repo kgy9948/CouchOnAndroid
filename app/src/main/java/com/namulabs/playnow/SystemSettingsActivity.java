@@ -1,0 +1,193 @@
+package com.namulabs.playnow;
+
+import android.app.NotificationManager;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Environment;
+import android.os.StatFs;
+import android.provider.Settings;
+import android.text.format.Formatter;
+import android.widget.Toast;
+
+import com.limelight.R;
+
+/**
+ * System settings controlled from the launcher: what Android lets an app change is changed here
+ * directly (brightness, screen timeout, volumes, Do Not Disturb, touch vibration, font size); the
+ * rest opens the matching Android screen.
+ */
+public class SystemSettingsActivity extends SettingsBase {
+    private AudioManager audio;
+
+    @Override protected int titleRes() { return R.string.pn_sys_title; }
+
+    @Override protected void build() {
+        audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        ContentResolver cr = getContentResolver();
+
+        // ---- Status
+        header(R.string.pn_sys_status);
+        row(getString(R.string.pn_sys_battery), this::batteryText, v -> open(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)));
+        row(getString(R.string.pn_sys_network), this::networkText, v -> openPanel(Build.VERSION.SDK_INT >= 29 ? Settings.Panel.ACTION_INTERNET_CONNECTIVITY : Settings.ACTION_WIRELESS_SETTINGS));
+        row(getString(R.string.pn_sys_storage), this::storageText, v -> open(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)));
+
+        // ---- Display
+        header(R.string.pn_sys_display);
+        String[] pct = {"10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"};
+        String[] pctV = {"10", "20", "30", "40", "50", "60", "70", "80", "90", "100"};
+        choice(R.string.pn_sys_brightness, pct, pctV, this::brightnessPct, v -> {
+            if (!canWrite()) return;
+            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, Math.max(3, Math.round(Integer.parseInt(v) * 255 / 100f)));
+        });
+        toggle(R.string.pn_sys_auto_brightness,
+                () -> sysInt(Settings.System.SCREEN_BRIGHTNESS_MODE, 0) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
+                v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, v ? 1 : 0); });
+        choice(R.string.pn_sys_timeout,
+                new String[]{"15 s", "30 s", "1 min", "2 min", "5 min", "10 min", "30 min"},
+                new String[]{"15000", "30000", "60000", "120000", "300000", "600000", "1800000"},
+                () -> String.valueOf(sysInt(Settings.System.SCREEN_OFF_TIMEOUT, 30000)),
+                v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.SCREEN_OFF_TIMEOUT, Integer.parseInt(v)); });
+        choice(R.string.pn_sys_font,
+                new String[]{"85%", "100%", "115%", "130%"}, new String[]{"0.85", "1.0", "1.15", "1.3"},
+                () -> { float f = Settings.System.getFloat(cr, Settings.System.FONT_SCALE, 1f); return f == 1f ? "1.0" : String.valueOf(f); },
+                v -> { if (canWrite()) Settings.System.putFloat(cr, Settings.System.FONT_SCALE, Float.parseFloat(v)); });
+        link(R.string.pn_set_display, new Intent(Settings.ACTION_DISPLAY_SETTINGS));
+
+        // ---- Sound
+        header(R.string.pn_sys_sound);
+        volume(R.string.pn_sys_vol_media, AudioManager.STREAM_MUSIC);
+        volume(R.string.pn_sys_vol_ring, AudioManager.STREAM_RING);
+        volume(R.string.pn_sys_vol_notif, AudioManager.STREAM_NOTIFICATION);
+        volume(R.string.pn_sys_vol_alarm, AudioManager.STREAM_ALARM);
+        if (Build.VERSION.SDK_INT >= 23) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            toggle(R.string.pn_sys_dnd,
+                    () -> nm.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL,
+                    v -> {
+                        if (!nm.isNotificationPolicyAccessGranted()) {
+                            Toast.makeText(this, R.string.pn_sys_need_dnd, Toast.LENGTH_LONG).show();
+                            open(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                            return;
+                        }
+                        nm.setInterruptionFilter(v ? NotificationManager.INTERRUPTION_FILTER_PRIORITY : NotificationManager.INTERRUPTION_FILTER_ALL);
+                    });
+        }
+        toggle(R.string.pn_sys_haptic,
+                () -> sysInt(Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 1,
+                v -> { if (canWrite()) Settings.System.putInt(cr, Settings.System.HAPTIC_FEEDBACK_ENABLED, v ? 1 : 0); });
+        link(R.string.pn_set_sound, new Intent(Settings.ACTION_SOUND_SETTINGS));
+
+        // ---- Connections
+        header(R.string.pn_sys_connections);
+        row(getString(R.string.pn_set_wifi) + "  ↗", null, v -> openPanel(Build.VERSION.SDK_INT >= 29 ? Settings.Panel.ACTION_WIFI : Settings.ACTION_WIFI_SETTINGS));
+        link(R.string.pn_set_bt, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+        link(R.string.pn_sys_airplane, new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS));
+        link(R.string.pn_sys_mobile, new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS));
+        link(R.string.pn_sys_cast, new Intent(Settings.ACTION_CAST_SETTINGS));
+
+        // ---- Power and device
+        header(R.string.pn_sys_device);
+        if (Build.VERSION.SDK_INT >= 22) link(R.string.pn_sys_saver, new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS));
+        link(R.string.pn_set_battery, new Intent(Intent.ACTION_POWER_USAGE_SUMMARY));
+        link(R.string.pn_sys_notifications, new Intent("android.settings.NOTIFICATION_SETTINGS"));
+        link(R.string.pn_set_apps_android, new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
+        link(R.string.pn_set_storage, new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
+        link(R.string.pn_sys_datetime, new Intent(Settings.ACTION_DATE_SETTINGS));
+        link(R.string.pn_sys_language, new Intent(Settings.ACTION_LOCALE_SETTINGS));
+        link(R.string.pn_sys_a11y, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        link(R.string.pn_sys_security, new Intent(Settings.ACTION_SECURITY_SETTINGS));
+        link(R.string.pn_set_dev, new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+        link(R.string.pn_sys_about, new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS));
+        link(R.string.pn_set_android_settings, new Intent(Settings.ACTION_SETTINGS));
+        note(getString(R.string.pn_sys_note));
+    }
+
+    private void volume(int title, int stream) {
+        int max = Math.max(1, audio.getStreamMaxVolume(stream));
+        int steps = Math.min(max, 10);
+        String[] labels = new String[steps + 1], values = new String[steps + 1];
+        for (int i = 0; i <= steps; i++) {
+            int level = Math.round(i * max / (float) steps);
+            values[i] = String.valueOf(level);
+            labels[i] = i == 0 ? getString(R.string.pn_sys_mute) : Math.round(level * 100f / max) + "%";
+        }
+        choice(title, labels, values, () -> nearest(values, audio.getStreamVolume(stream)), v -> {
+            try { audio.setStreamVolume(stream, Integer.parseInt(v), AudioManager.FLAG_SHOW_UI); }
+            catch (SecurityException e) { Toast.makeText(this, R.string.pn_sys_need_dnd, Toast.LENGTH_LONG).show(); }
+        });
+    }
+
+    private static String nearest(String[] values, int v) {
+        String best = values[0];
+        int bd = Integer.MAX_VALUE;
+        for (String s : values) { int d = Math.abs(Integer.parseInt(s) - v); if (d < bd) { bd = d; best = s; } }
+        return best;
+    }
+
+    private String brightnessPct() {
+        int b = sysInt(Settings.System.SCREEN_BRIGHTNESS, 128);
+        int p = Math.max(10, Math.min(100, Math.round(b * 10 / 255f) * 10));
+        return String.valueOf(p);
+    }
+
+    private int sysInt(String key, int def) {
+        try { return Settings.System.getInt(getContentResolver(), key); } catch (Exception e) { return def; }
+    }
+
+    /** Settings.System writes need "Modify system settings"; ask for it once and explain. */
+    private boolean canWrite() {
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(this)) {
+            Toast.makeText(this, R.string.pn_sys_need_write, Toast.LENGTH_LONG).show();
+            open(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + getPackageName())));
+            return false;
+        }
+        return true;
+    }
+
+    private String batteryText() {
+        Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (b == null) return "";
+        int level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        int status = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
+        return Math.round(level * 100f / scale) + "%" + (charging ? " · " + getString(R.string.pn_sys_charging) : "");
+    }
+
+    private String networkText() {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return "";
+        if (Build.VERSION.SDK_INT >= 23) {
+            NetworkCapabilities c = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            if (c == null) return getString(R.string.pn_sys_offline);
+            if (c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return "Wi-Fi";
+            if (c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return "Ethernet";
+            if (c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return getString(R.string.pn_sys_mobile);
+            return getString(R.string.pn_sys_online);
+        }
+        @SuppressWarnings("deprecation") android.net.NetworkInfo n = cm.getActiveNetworkInfo();
+        return n != null && n.isConnected() ? n.getTypeName() : getString(R.string.pn_sys_offline);
+    }
+
+    private String storageText() {
+        StatFs s = new StatFs(Environment.getDataDirectory().getPath());
+        return getString(R.string.pn_sys_free, Formatter.formatShortFileSize(this, s.getAvailableBytes()), Formatter.formatShortFileSize(this, s.getTotalBytes()));
+    }
+
+    private void openPanel(String action) { open(new Intent(action)); }
+
+    private void open(Intent i) {
+        try { startActivity(i); }
+        catch (Exception e) {
+            try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {}
+        }
+    }
+}

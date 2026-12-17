@@ -49,7 +49,6 @@ public class StreamSettingsActivity extends SettingsBase {
         toggle(R.string.pn_ss_enforce_mode, () -> sp.getBoolean("checkbox_enforce_display_mode", false), v -> bool("checkbox_enforce_display_mode", v));
         toggle(R.string.pn_ss_reduce_refresh, () -> sp.getBoolean("checkbox_reduce_refresh_rate", false), v -> bool("checkbox_reduce_refresh_rate", v));
         toggle(R.string.pn_ss_vdisplay, () -> sp.getBoolean("checkbox_use_virtual_display", false), v -> bool("checkbox_use_virtual_display", v));
-        toggle(R.string.pn_ss_auto_invert, () -> sp.getBoolean("checkbox_auto_invert_video_resolution", true), v -> bool("checkbox_auto_invert_video_resolution", v));
         choice(R.string.pn_ss_scale, new String[]{getString(R.string.pn_ss_fit), getString(R.string.pn_ss_fill), getString(R.string.pn_ss_stretch)},
                 new String[]{"fit", "fill", "stretch"},
                 () -> sp.getString("list_video_scale_mode", "fit"), v -> str("list_video_scale_mode", v));
