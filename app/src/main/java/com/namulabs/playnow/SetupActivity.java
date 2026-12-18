@@ -56,10 +56,9 @@ public class SetupActivity extends SettingsBase {
             case 1:
                 header(R.string.pn_setup_mode);
                 choice(R.string.pn_setup_mode, new String[]{getString(R.string.pn_setup_mode_play), getString(R.string.pn_setup_mode_droid)},
-                        new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, prefs::launcherMode);
+                        new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, v -> { prefs.launcherMode(v); prefs.bootMode(v); });
                 note(prefs.withCombo(getString(R.string.pn_setup_mode_note)));
-                note(getString(R.string.pn_setup_home_note));
-                row(getString(R.string.pn_perm_home), () -> getString(Permissions.isHome(this) ? R.string.pn_perm_ok : R.string.pn_perm_tap), v -> Permissions.requestHome(this));
+                // No "make PlayNow the home app" here: it stays in Settings › Make PlayNow the home app.
                 header(R.string.pn_setup_screen);
                 toggle(R.string.pn_set_fill_screen, prefs::fillScreen, v -> { prefs.fillScreen(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
                 toggle(R.string.pn_set_hide_status, prefs::hideStatusBar, v -> { prefs.hideStatusBar(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });

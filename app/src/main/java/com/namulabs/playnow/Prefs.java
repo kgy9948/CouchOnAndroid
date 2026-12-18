@@ -147,7 +147,7 @@ public final class Prefs {
     public String launcherMode() { return sp.getString("launcher_mode", PLAY); }
     public void launcherMode(String v) { sp.edit().putString("launcher_mode", v).apply(); }
     /** last / play / droid */
-    public String bootMode() { return sp.getString("boot_mode", "last"); }
+    public String bootMode() { return sp.getString("boot_mode", PLAY); }   // starts in Play mode unless chosen otherwise
     /** Open PlayNow by itself after the phone starts (after the first unlock) */
     public boolean openOnBoot() { return sp.getBoolean("open_on_boot", true); }
     public void openOnBoot(boolean v) { sp.edit().putBoolean("open_on_boot", v).apply(); }
