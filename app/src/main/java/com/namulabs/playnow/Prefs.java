@@ -203,6 +203,7 @@ public final class Prefs {
             case "selstart": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_SELECT, android.view.KeyEvent.KEYCODE_BUTTON_START};
             case "lbrb": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1};
             case "lbrbsel": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1, android.view.KeyEvent.KEYCODE_BUTTON_SELECT};
+            case "l3r3": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_THUMBL, android.view.KeyEvent.KEYCODE_BUTTON_THUMBR};
             default: return new int[0];
         }
     }
@@ -295,6 +296,9 @@ public final class Prefs {
     public void saverDim(boolean v) { sp.edit().putBoolean("saver_dim", v).apply(); }
     public int saverOffAfter() { return sp.getInt("saver_off", 60); }
     public void saverOffAfter(int v) { sp.edit().putInt("saver_off", v).apply(); }
+    /** Button combo that opens the quick menu from other apps (needs the accessibility switch) */
+    public String otherAppCombo() { return sp.getString("qa_combo", "selstart"); }
+    public void otherAppCombo(String v) { sp.edit().putString("qa_combo", v).apply(); }
     public String quickCombo() { return sp.getString("qm_combo", "off"); }
     public void quickCombo(String v) { sp.edit().putString("qm_combo", v).apply(); }
     public void sectionOrder(java.util.List<String> l) { sp.edit().putString("sec_order", android.text.TextUtils.join(",", l)).apply(); }

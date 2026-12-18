@@ -798,4 +798,10 @@
     <string name="pn_setup_d2">Second screen · TV</string>
     <string name="pn_setup_d2_note">Choose what shows where when a dual-screen device, an external monitor or a TV is connected. Nothing changes without one.</string>
     <string name="pn_setup_labs_more">Labs that change Android settings (animations off, background scans off) can be turned on in Settings › Labs after their warning.</string>
+    <string name="pn_qa_title">Quick menu from other apps</string>
+    <string name="pn_qa_on">On</string>
+    <string name="pn_qa_off">Off · tap to turn on in Accessibility</string>
+    <string name="pn_qa_combo">Buttons in other apps</string>
+    <string name="pn_qa_note">While a game or another app is open, pressing these buttons together opens PlayNow\'s right-side quick menu (resume · home · recent apps · quick settings). Android tells apps about buttons pressed inside other apps only through an accessibility service, so turn on Settings › Accessibility › PlayNow. PlayNow only looks at button presses and never reads the screen.</string>
+    <string name="pn_qa_desc">Opens the PlayNow quick menu with the controller buttons you chose while a game or another app is open. Only button presses are seen; the screen is never read.</string>
 </resources>

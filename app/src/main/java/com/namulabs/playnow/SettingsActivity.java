@@ -181,6 +181,12 @@ public class SettingsActivity extends SettingsBase {
                 Prefs.COMBOS, prefs::modeCombo, v -> { prefs.modeCombo(v); warnComboClash(); });
         choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB", "LB + RB + SELECT"},
                 Prefs.QCOMBOS, prefs::quickCombo, v -> { prefs.quickCombo(v); warnComboClash(); });
+        // quick menu from other apps (accessibility: key events only)
+        row(getString(R.string.pn_qa_title), () -> getString(QuickAccessService.enabled(this) ? R.string.pn_qa_on : R.string.pn_qa_off),
+                v -> { try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) {} });
+        choice(R.string.pn_qa_combo, new String[]{"SELECT + START", "LB + RB", "LB + RB + SELECT", "L3 + R3", "SELECT", getString(R.string.pn_ls_combo_off)},
+                new String[]{"selstart", "lbrb", "lbrbsel", "l3r3", "select", "off"}, prefs::otherAppCombo, prefs::otherAppCombo);
+        note(getString(R.string.pn_qa_note));
         android.content.SharedPreferences dsp = android.preference.PreferenceManager.getDefaultSharedPreferences(this);
         choice(R.string.pn_ss_menu_combo, new String[]{"LB + RB + START", "SELECT + START", "LB + RB + SELECT", "L3 + R3", "SELECT + R3", getString(R.string.pn_ls_combo_off)},
                 new String[]{"lbrbstart", "selstart", "lbrbselect", "l3r3", "selr3", "off"},

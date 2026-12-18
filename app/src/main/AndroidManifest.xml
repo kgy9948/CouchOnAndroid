@@ -78,6 +78,14 @@
             android:exported="true">
         </provider>
         <receiver android:name=".StartExternalDisplayControlReceiver" />
+        <!-- quick menu from other apps by a controller combo (key events only) -->
+        <service android:name="com.namulabs.playnow.QuickAccessService" android:exported="true"
+            android:label="@string/pn_qa_title" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/quick_access_service" />
+        </service>
         <!-- "Add to home screen" from other apps while PlayNow is the home app -->
         <activity android:name="com.namulabs.playnow.PinShortcutActivity" android:exported="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true">
