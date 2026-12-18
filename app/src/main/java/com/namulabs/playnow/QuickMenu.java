@@ -116,10 +116,12 @@ public final class QuickMenu {
         }
         recentRow(panel);
         panel.addView(button(act.getString(R.string.pn_qm_home), 'H', last == null, v -> { hide(); l.onGoHome(); }));
-        boolean droidNow = Prefs.DROID.equals(new Prefs(act).launcherMode());
-        panel.addView(button(act.getString(droidNow ? R.string.pn_droid_to_play : R.string.pn_droid_to_droid), droidNow ? 'G' : 'A', false,
-                v -> { hide(); if (act instanceof LauncherActivity) ((LauncherActivity) act).toggleMode(); }));
-        panel.addView(button(act.getString(R.string.pn_exit_title), 'X', false, v -> { hide(); ExitHome.show(act); }));
+        if (Edition.HOME) {   // Play ↔ Droid and "exit PlayNow (normal home)": launcher editions only
+            boolean droidNow = Prefs.DROID.equals(new Prefs(act).launcherMode());
+            panel.addView(button(act.getString(droidNow ? R.string.pn_droid_to_play : R.string.pn_droid_to_droid), droidNow ? 'G' : 'A', false,
+                    v -> { hide(); if (act instanceof LauncherActivity) ((LauncherActivity) act).toggleMode(); }));
+            panel.addView(button(act.getString(R.string.pn_exit_title), 'X', false, v -> { hide(); ExitHome.show(act); }));
+        }
 
         // Quick controls
         LinearLayout quick = new LinearLayout(ui);

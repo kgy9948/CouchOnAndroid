@@ -11,14 +11,18 @@ android {
         minSdk 21
         targetSdk 34
 
-        versionName "0.8.0"
-        versionCode = 27
+        versionName "0.9.0"
+        // Each edition sets its own versionCode (see productFlavors › edition): 0.9.0 = 28 / 29 / 30.
+        // Next release: add 3 to each, so they never collide and always rise.
+        versionCode = 30
 
         // Generate native debug symbols to allow Google Play to symbolicate our native crashes
         ndk.debugSymbolLevel = 'FULL'
     }
 
     flavorDimensions.add("root")
+    // PlayNow Compact / AllTimes / Duo (see com.namulabs.playnow.Edition)
+    flavorDimensions.add("edition")
 
     buildFeatures {
         buildConfig = true
@@ -60,6 +64,44 @@ android {
             dimension "root"
             buildConfigField "boolean", "ROOT_BUILD", "false"
         }
+
+        // ── Editions: one codebase, three apps that install side by side ──
+        // Compact: a normal app (no HOME, no second screen). Package com.namulabs.playnow.compact
+        compact {
+            dimension "edition"
+            applicationIdSuffix ".compact"
+            versionCode = 28
+            buildConfigField "String", "EDITION", "\"compact\""
+            buildConfigField "String", "EDITION_NAME", "\"PlayNow Compact\""
+            buildConfigField "boolean", "EDITION_HOME", "false"
+            buildConfigField "boolean", "EDITION_DUAL", "false"
+            resValue "string", "edition_label", "PlayNow Compact"
+            resValue "string", "edition_label_debug", "PlayNow Compact (Debug)"
+        }
+        // AllTimes: Compact + the home launcher (no second screen). Package com.namulabs.playnow.alltimes
+        alltimes {
+            dimension "edition"
+            applicationIdSuffix ".alltimes"
+            versionCode = 29
+            buildConfigField "String", "EDITION", "\"alltimes\""
+            buildConfigField "String", "EDITION_NAME", "\"PlayNow AllTimes\""
+            buildConfigField "boolean", "EDITION_HOME", "true"
+            buildConfigField "boolean", "EDITION_DUAL", "false"
+            resValue "string", "edition_label", "PlayNow AllTimes"
+            resValue "string", "edition_label_debug", "PlayNow AllTimes (Debug)"
+        }
+        // Duo: everything, incl. second screen / TV / external display. Keeps the original package
+        // com.namulabs.playnow, so 0.8.0 and older installs update to it.
+        duo {
+            dimension "edition"
+            versionCode = 30
+            buildConfigField "String", "EDITION", "\"duo\""
+            buildConfigField "String", "EDITION_NAME", "\"PlayNow Duo\""
+            buildConfigField "boolean", "EDITION_HOME", "true"
+            buildConfigField "boolean", "EDITION_DUAL", "true"
+            resValue "string", "edition_label", "PlayNow Duo"
+            resValue "string", "edition_label_debug", "PlayNow Duo (Debug)"
+        }
     }
 
     compileOptions {
@@ -96,18 +138,18 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
-            resValue "string", "app_label", "PlayNow (Debug)"
+            resValue "string", "app_label", "@string/edition_label_debug"
             resValue "string", "app_label_root", "PlayNow (Root, Debug)"
-            resValue "string", "app_label_game", "PlayNow (Debug)"
+            resValue "string", "app_label_game", "@string/edition_label_debug"
 
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
         release {
             // PlayNow uses its own application ID (com.namulabs.playnow), as Moonlight/Artemis ask of forks.
-            resValue "string", "app_label", "PlayNow"
+            resValue "string", "app_label", "@string/edition_label"
             resValue "string", "app_label_root", "PlayNow (Root)"
-            resValue "string", "app_label_game", "PlayNow"
+            resValue "string", "app_label_game", "@string/edition_label"
 
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

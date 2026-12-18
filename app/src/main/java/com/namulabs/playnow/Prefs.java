@@ -101,7 +101,7 @@ public final class Prefs {
     public String homeMode() { return sp.getString("home_mode", HOME_DECK); }
     public void homeMode(String v) { sp.edit().putString("home_mode", v).apply(); }
 
-    public String displayRole() { return sp.getString("display_role", DISPLAY_AUTO); }
+    public String displayRole() { return Edition.DUAL ? sp.getString("display_role", DISPLAY_AUTO) : DISPLAY_OFF; }   // no second screen in Compact / AllTimes
     // ── Which screen apps open on (dual-screen handhelds · TV): auto · main · second · ask ──
     public String appScreen() { return sp.getString("app_screen", "auto"); }
     public void appScreen(String v) { sp.edit().putString("app_screen", v).apply(); }
@@ -151,17 +151,17 @@ public final class Prefs {
 
     // ── Launcher mode: Play (console home) / Droid (phone-style home) ──
     public static final String PLAY = "play", DROID = "droid";
-    public String launcherMode() { return sp.getString("launcher_mode", PLAY); }
+    public String launcherMode() { return Edition.HOME ? sp.getString("launcher_mode", PLAY) : PLAY; }   // Droid mode is a launcher feature
     public void launcherMode(String v) { sp.edit().putString("launcher_mode", v).apply(); }
     /** last / play / droid */
-    public String bootMode() { return sp.getString("boot_mode", PLAY); }   // starts in Play mode unless chosen otherwise
+    public String bootMode() { return Edition.HOME ? sp.getString("boot_mode", PLAY) : PLAY; }   // starts in Play mode unless chosen otherwise
     /** Open PlayNow by itself after the phone starts (after the first unlock) */
-    public boolean openOnBoot() { return sp.getBoolean("open_on_boot", true); }
+    public boolean openOnBoot() { return Edition.HOME && sp.getBoolean("open_on_boot", true); }
     public void openOnBoot(boolean v) { sp.edit().putBoolean("open_on_boot", v).apply(); }
     /** Keep the PlayNow home visible over the lock screen (other apps still ask to unlock).
      *  Off by default since 0.7.2: as the home app it otherwise covered the lock screen after every screen-on.
      *  New key so the old default-on value ("show_on_lock") is not carried over. */
-    public boolean showOnLock() { return sp.getBoolean("show_on_lock_v2", false); }
+    public boolean showOnLock() { return Edition.HOME && sp.getBoolean("show_on_lock_v2", false); }
     public void showOnLock(boolean v) { sp.edit().putBoolean("show_on_lock_v2", v).remove("show_on_lock").apply(); }
     public void bootMode(String v) { sp.edit().putString("boot_mode", v).apply(); }
     /** auto (follow the phone's rotation lock) / portrait / landscape / free (any way) / locked (stay as it is) */
@@ -184,7 +184,7 @@ public final class Prefs {
     public void labels(boolean v) { sp.edit().putBoolean("droid_labels", v).apply(); }
     public boolean dock() { return sp.getBoolean("droid_dock", true); }
     /** Play ↔ Droid shortcut: l3r3 (default) · selstart · l1r1 · l1r1sel · off */
-    public String modeCombo() { return sp.getString("mode_combo", "l3r3"); }
+    public String modeCombo() { return Edition.HOME ? sp.getString("mode_combo", "l3r3") : "off"; }
     public void modeCombo(String v) { sp.edit().putString("mode_combo", v).apply(); }
     public static final String[] COMBOS = {"l3r3", "selstart", "l1r1", "l1r1sel", "off"};
     public static int[] comboKeys(String c) {
@@ -275,7 +275,10 @@ public final class Prefs {
     public void pinnedCategories(java.util.List<String> l) { sp.edit().putString("sec_cats", android.text.TextUtils.join("\n", l)).apply(); }
     /** Quick menu shortcut besides Start: off · select · l3 · r3 · selstart · lbrb */
     /** What SELECT · X · Y do on the home: settings · quick · mode · fav · details · search · off */
-    public String keyAction(String key) { return sp.getString("key_" + key, "select".equals(key) ? "settings" : "x".equals(key) ? "fav" : "details"); }
+    public String keyAction(String key) {
+        String a = sp.getString("key_" + key, "select".equals(key) ? "settings" : "x".equals(key) ? "fav" : "details");
+        return !Edition.HOME && "mode".equals(a) ? "off" : a;   // Play ↔ Droid only with the launcher
+    }
     /** Button hint for the home's bottom line ("Ⓧ  ★" …); empty when that button is off */
     public static String keyHint(Context c, String key, String glyph) {
         String a = new Prefs(c).keyAction(key);
@@ -299,7 +302,7 @@ public final class Prefs {
     public int saverOffAfter() { return sp.getInt("saver_off", 60); }
     public void saverOffAfter(int v) { sp.edit().putInt("saver_off", v).apply(); }
     /** Button combo that opens the quick menu from other apps (needs the accessibility switch) */
-    public String otherAppCombo() { return sp.getString("qa_combo", "selstart"); }
+    public String otherAppCombo() { return Edition.HOME ? sp.getString("qa_combo", "selstart") : "off"; }
     public void otherAppCombo(String v) { sp.edit().putString("qa_combo", v).apply(); }
     public String quickCombo() { return sp.getString("qm_combo", "off"); }
     public void quickCombo(String v) { sp.edit().putString("qm_combo", v).apply(); }

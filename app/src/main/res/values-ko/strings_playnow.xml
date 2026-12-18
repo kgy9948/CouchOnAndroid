@@ -802,4 +802,7 @@
     <string name="pn_qa_combo">다른 앱에서 여는 버튼</string>
     <string name="pn_qa_note">게임이나 다른 앱을 쓰는 중에 이 버튼을 같이 누르면 PlayNow 의 오른쪽 빠른 메뉴가 열립니다 (이어서 하기 · 홈 · 최근 앱 · 빠른 설정). 안드로이드가 다른 앱 안의 버튼은 접근성 서비스로만 알려 주므로, 설정 › 접근성 › PlayNow 를 켜야 합니다. PlayNow 는 버튼 입력만 보고 화면 내용은 읽지 않습니다.</string>
     <string name="pn_qa_desc">게임이나 다른 앱을 쓰는 중에 고른 컨트롤러 버튼 조합으로 PlayNow 빠른 메뉴를 엽니다. 버튼 입력만 보고, 화면 내용은 읽지 않습니다.</string>
+    <!-- 0.9.0 판: Compact (런처 아님) 은 런처 문구 대신 이것을 씀 -->
+    <string name="pn_ls_title_app">홈 화면 설정</string>
+    <string name="pn_about_text_app">PlayNow — NAMU.LABS 의 게임 라이브러리 겸 게임 스트리밍 클라이언트. GPL-3.0 자유 소프트웨어이며 Artemis(ClassicOldSong)와 Moonlight(Moonlight Game Streaming Project)를 바탕으로 합니다. 소스: github.com/kgy9948/PlayNowAndroid · kgy9948@naver.com · x.com/daenamu_Labs</string>
 </resources>

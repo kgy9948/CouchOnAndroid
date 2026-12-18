@@ -808,4 +808,7 @@
     <string name="pn_qa_combo">Buttons in other apps</string>
     <string name="pn_qa_note">While a game or another app is open, pressing these buttons together opens PlayNow\'s right-side quick menu (resume · home · recent apps · quick settings). Android tells apps about buttons pressed inside other apps only through an accessibility service, so turn on Settings › Accessibility › PlayNow. PlayNow only looks at button presses and never reads the screen.</string>
     <string name="pn_qa_desc">Opens the PlayNow quick menu with the controller buttons you chose while a game or another app is open. Only button presses are seen; the screen is never read.</string>
+    <!-- 0.9.0 editions: Compact (no launcher) uses these instead of the launcher wording -->
+    <string name="pn_ls_title_app">Home screen settings</string>
+    <string name="pn_about_text_app">PlayNow — game library and game streaming client by NAMU.LABS. Free software under GPL-3.0, based on Artemis (ClassicOldSong) and Moonlight (Moonlight Game Streaming Project). Source: github.com/kgy9948/PlayNowAndroid · kgy9948@naver.com · x.com/daenamu_Labs</string>
 </resources>

@@ -167,8 +167,10 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             main.postDelayed(() -> { if (!isFinishing()) startActivity(new Intent(this, SetupActivity.class)); }, prefs.bootAnim() ? 2300 : 0);
         }
         catalog.start();
-        displays = (DisplayManager) getSystemService(DISPLAY_SERVICE);
-        displays.registerDisplayListener(displayListener, main);
+        if (Edition.DUAL) {   // second screen / TV: Duo only
+            displays = (DisplayManager) getSystemService(DISPLAY_SERVICE);
+            displays.registerDisplayListener(displayListener, main);
+        }
     }
 
     private String currentSignature() {
@@ -272,6 +274,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
 
     /** Switch launcher mode with a short zoom-and-fade. */
     public void switchMode(String mode) {
+        if (!Edition.HOME && Prefs.DROID.equals(mode)) return;   // Droid mode is part of the launcher (AllTimes · Duo)
         if (mode.equals(prefs.launcherMode())) return;
         quickMenu.hide();
         com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.LAUNCH);
@@ -384,7 +387,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }
 
     @Override protected void onDestroy() {
-        displays.unregisterDisplayListener(displayListener);
+        if (displays != null) displays.unregisterDisplayListener(displayListener);
         if (second != null) second.dismiss();
         catalog.release();
         super.onDestroy();
@@ -393,6 +396,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     // ── Home button ──
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (!Edition.HOME && intent.hasCategory(Intent.CATEGORY_HOME)) return;   // not a home app (Compact)
         if (intent.getBooleanExtra(Bubble.EXTRA_QUICK, false)) { main.post(this::openQuickMenu); return; }   // from the floating button
         if (!Intent.ACTION_MAIN.equals(intent.getAction()) || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
         secondBack();
@@ -746,6 +750,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }
 
     int otherDisplayId() {
+        if (!Edition.DUAL) return -1;   // Compact / AllTimes: this screen only
         if (second != null) return second.getDisplay().getDisplayId();
         if (displays != null) for (Display d : displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION))
             if (d.getDisplayId() != Display.DEFAULT_DISPLAY) return d.getDisplayId();
@@ -1190,6 +1195,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }
 
     private void refreshDisplays() {
+        if (!Edition.DUAL || displays == null) return;   // Compact / AllTimes: no second screen / TV
         if (secondAside) { lastOther = otherDisplayId(); return; }
         String pref = prefs.displayRole();
         Display target = null;

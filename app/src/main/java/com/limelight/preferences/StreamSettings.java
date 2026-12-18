@@ -395,6 +395,13 @@ public class StreamSettings extends AppCompatActivity {
                 category.removePreference(findPreference("checkbox_enable_pip"));
             }
 
+            // PlayNow: streaming on an external display is part of PlayNow Duo only
+            if (!com.limelight.BuildConfig.EDITION_DUAL) {
+                PreferenceCategory category = (PreferenceCategory) findPreference("category_video_settings");
+                Preference fullEx = findPreference("checkbox_enable_fullexdisplay");
+                if (category != null && fullEx != null) category.removePreference(fullEx);
+            }
+
             // Fire TV apps are not allowed to use WebViews or browsers, so hide the Help category
             /*if (getActivity().getPackageManager().hasSystemFeature("amazon.hardware.fire_tv")) {
                 PreferenceCategory category =

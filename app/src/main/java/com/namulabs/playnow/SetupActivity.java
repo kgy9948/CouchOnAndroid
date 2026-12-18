@@ -12,7 +12,9 @@ import com.limelight.preferences.AddComputerManually;
  * Android settings, and connecting a PC. Shown once on the first start; Settings › Run setup again.
  */
 public class SetupActivity extends SettingsBase {
-    private static final int STEPS = 8;
+    /** The pages this edition shows (2 = second screen · TV: Duo only) */
+    private static final int[] PAGES = Edition.DUAL ? new int[]{0, 1, 2, 3, 4, 5, 6, 7} : new int[]{0, 1, 3, 4, 5, 6, 7};
+    private static final int STEPS = PAGES.length;
     private int step;
 
     @Override protected int titleRes() { return R.string.pn_setup_title; }
@@ -25,21 +27,21 @@ public class SetupActivity extends SettingsBase {
 
     @Override protected void onResume() {
         super.onResume();
-        if (list != null && step == 4) show(step);   // permission states after coming back
+        if (list != null && PAGES[step] == 4) show(step);   // permission states after coming back
     }
 
     private void show(int s) {
         step = s;
         list.removeAllViews();
         TextView title = new TextView(this);
-        title.setText(getString(R.string.pn_setup_step, s + 1, STEPS) + "  ·  " + getString(stepTitle(s)));
+        title.setText(getString(R.string.pn_setup_step, s + 1, STEPS) + "  ·  " + getString(stepTitle(PAGES[s])));
         title.setTextSize(24);
         title.setTypeface(pal.title);
         title.setTextColor(pal.text);
         title.setPadding(px(6), px(4), 0, px(4));
         list.addView(title);
 
-        switch (s) {
+        switch (PAGES[s]) {
             case 0:
                 note(getString(R.string.pn_setup_welcome));
                 header(R.string.pn_set_look);
@@ -59,18 +61,22 @@ public class SetupActivity extends SettingsBase {
                 choice(R.string.pn_music_track, trL, HomeMusic.TRACKS, prefs::homeMusicTrack, prefs::homeMusicTrack);
                 break;
             case 1:
-                header(R.string.pn_setup_mode);
-                choice(R.string.pn_setup_mode, new String[]{getString(R.string.pn_setup_mode_play), getString(R.string.pn_setup_mode_droid)},
-                        new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, v -> { prefs.launcherMode(v); prefs.bootMode(v); });
-                note(prefs.withCombo(getString(R.string.pn_setup_mode_note)));
+                if (Edition.HOME) {   // Play / Droid: launcher editions only
+                    header(R.string.pn_setup_mode);
+                    choice(R.string.pn_setup_mode, new String[]{getString(R.string.pn_setup_mode_play), getString(R.string.pn_setup_mode_droid)},
+                            new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, v -> { prefs.launcherMode(v); prefs.bootMode(v); });
+                    note(prefs.withCombo(getString(R.string.pn_setup_mode_note)));
+                }
                 // No "make PlayNow the home app" here: it stays in Settings › Make PlayNow the home app.
                 header(R.string.pn_setup_screen);
                 toggle(R.string.pn_set_fill_screen, prefs::fillScreen, v -> { prefs.fillScreen(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
                 toggle(R.string.pn_set_hide_status, prefs::hideStatusBar, v -> { prefs.hideStatusBar(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
                 toggle(R.string.pn_set_hide_nav, prefs::hideNavBar, v -> { prefs.hideNavBar(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
                 header(R.string.pn_setup_start);
-                toggle(R.string.pn_ls_open_boot, prefs::openOnBoot, v -> { prefs.openOnBoot(v); if (v && !Permissions.canOverlay(this)) Permissions.grantOverlay(this); });
-                toggle(R.string.pn_ls_show_lock, prefs::showOnLock, prefs::showOnLock);
+                if (Edition.HOME) {   // open on boot · over the lock screen: launcher editions only
+                    toggle(R.string.pn_ls_open_boot, prefs::openOnBoot, v -> { prefs.openOnBoot(v); if (v && !Permissions.canOverlay(this)) Permissions.grantOverlay(this); });
+                    toggle(R.string.pn_ls_show_lock, prefs::showOnLock, prefs::showOnLock);
+                }
                 String[] sMinL = {getString(R.string.pn_ls_combo_off), getString(R.string.pn_saver_min, 2), getString(R.string.pn_saver_min, 5), getString(R.string.pn_saver_min, 10)};
                 choice(R.string.pn_saver_after, sMinL, new String[]{"0", "2", "5", "10"}, () -> String.valueOf(prefs.saverMin()), v -> prefs.saverMin(Integer.parseInt(v)));
                 break;
@@ -86,7 +92,7 @@ public class SetupActivity extends SettingsBase {
             case 3:
                 // controller and shortcuts (same values as Settings › Shortcuts)
                 note(getString(R.string.pn_keys_note));
-                choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
+                if (Edition.HOME) choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
                         Prefs.COMBOS, prefs::modeCombo, v -> { prefs.modeCombo(v); warnComboClash(); });
                 choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB", "LB + RB + SELECT"},
                         Prefs.QCOMBOS, prefs::quickCombo, v -> { prefs.quickCombo(v); warnComboClash(); });

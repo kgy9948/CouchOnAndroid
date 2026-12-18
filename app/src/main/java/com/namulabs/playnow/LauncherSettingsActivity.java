@@ -24,7 +24,7 @@ import java.util.Set;
 public class LauncherSettingsActivity extends SettingsBase {
     private static final int REQ_BACKUP = 0x5801, REQ_RESTORE = 0x5802;
 
-    @Override protected int titleRes() { return R.string.pn_ls_title; }
+    @Override protected int titleRes() { return Edition.HOME ? R.string.pn_ls_title : R.string.pn_ls_title_app; }
 
     private String sectionName(String id) {
         switch (id) {
@@ -47,25 +47,53 @@ public class LauncherSettingsActivity extends SettingsBase {
                 getString(R.string.pn_ls_o_landscape), getString(R.string.pn_ls_o_portrait), getString(R.string.pn_ls_o_free), getString(R.string.pn_ls_o_locked)};
         String[] orientV = {Orient.AUTO, Orient.LAND_0, Orient.LAND_180, Orient.PORT_0, Orient.PORT_180, Orient.LANDSCAPE, Orient.PORTRAIT, Orient.FREE, Orient.LOCKED};
 
-        header(R.string.pn_ls_mode);
-        choice(R.string.pn_ls_mode, new String[]{getString(R.string.pn_droid_to_play), getString(R.string.pn_droid_to_droid)},
-                new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, prefs::launcherMode);
-        choice(R.string.pn_ls_boot, new String[]{getString(R.string.pn_ls_last), getString(R.string.pn_droid_to_play), getString(R.string.pn_droid_to_droid)},
-                new String[]{"last", Prefs.PLAY, Prefs.DROID}, prefs::bootMode, prefs::bootMode);
-        toggle(R.string.pn_ls_open_boot, prefs::openOnBoot, v -> { prefs.openOnBoot(v); if (v && !Permissions.canOverlay(this)) Permissions.grantOverlay(this); });
-        note(getString(R.string.pn_ls_open_boot_note));
-        toggle(R.string.pn_ls_show_lock, prefs::showOnLock, prefs::showOnLock);
-        note(getString(R.string.pn_ls_show_lock_note));
+        header(Edition.HOME ? R.string.pn_ls_mode : R.string.pn_setup_screen);
+        if (Edition.HOME) {   // Play ↔ Droid, start on boot, lock screen: launcher editions only
+            choice(R.string.pn_ls_mode, new String[]{getString(R.string.pn_droid_to_play), getString(R.string.pn_droid_to_droid)},
+                    new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, prefs::launcherMode);
+            choice(R.string.pn_ls_boot, new String[]{getString(R.string.pn_ls_last), getString(R.string.pn_droid_to_play), getString(R.string.pn_droid_to_droid)},
+                    new String[]{"last", Prefs.PLAY, Prefs.DROID}, prefs::bootMode, prefs::bootMode);
+            toggle(R.string.pn_ls_open_boot, prefs::openOnBoot, v -> { prefs.openOnBoot(v); if (v && !Permissions.canOverlay(this)) Permissions.grantOverlay(this); });
+            note(getString(R.string.pn_ls_open_boot_note));
+            toggle(R.string.pn_ls_show_lock, prefs::showOnLock, prefs::showOnLock);
+            note(getString(R.string.pn_ls_show_lock_note));
+        }
         choice(R.string.pn_ls_orient_play, orientL, orientV, () -> prefs.orient(Prefs.PLAY), v -> { prefs.orient(Prefs.PLAY, v); askForced(v); });
-        choice(R.string.pn_ls_orient_droid, orientL, orientV, () -> prefs.orient(Prefs.DROID), v -> { prefs.orient(Prefs.DROID, v); askForced(v); });
+        if (Edition.HOME) choice(R.string.pn_ls_orient_droid, orientL, orientV, () -> prefs.orient(Prefs.DROID), v -> { prefs.orient(Prefs.DROID, v); askForced(v); });
         note(getString(R.string.pn_ls_o_note));
-        choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
-                Prefs.COMBOS, prefs::modeCombo, v -> { prefs.modeCombo(v); warnComboClash(); });
-        note(prefs.withCombo(getString(R.string.pn_ls_switch_note)));
+        if (Edition.HOME) {
+            choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
+                    Prefs.COMBOS, prefs::modeCombo, v -> { prefs.modeCombo(v); warnComboClash(); });
+            note(prefs.withCombo(getString(R.string.pn_ls_switch_note)));
+        }
         choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB", "LB + RB + SELECT"},
                 Prefs.QCOMBOS, prefs::quickCombo, v -> { prefs.quickCombo(v); warnComboClash(); });
         note(getString(R.string.pn_ls_qcombo_note));
 
+        if (Edition.HOME) droidSettings();
+
+        // ── Play mode's top menu: show · hide · order ──
+        menuSettings();
+
+        if (Edition.HOME) gestureAndLook();
+
+        header(R.string.pn_ls_backup);
+        row(getString(R.string.pn_ls_backup), null, v -> {
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                    .putExtra(Intent.EXTRA_TITLE, "playnow-launcher.json");
+            try { startActivityForResult(i, REQ_BACKUP); } catch (Exception e) { Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show(); }
+        });
+        row(getString(R.string.pn_ls_restore), null, v -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            try { startActivityForResult(i, REQ_RESTORE); } catch (Exception e) { Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show(); }
+        });
+        if (Edition.HOME) row(getString(R.string.pn_ls_reset), null, v -> dialog().setTitle(R.string.pn_ls_reset)
+                .setPositiveButton(android.R.string.ok, (x, w) -> { prefs.droidLayout(""); Toast.makeText(this, R.string.pn_ls_saved, Toast.LENGTH_SHORT).show(); })
+                .setNegativeButton(android.R.string.cancel, null).show());
+    }
+
+    /** The Droid home's grid, dock, drawer (AllTimes · Duo) */
+    private void droidSettings() {
         header(R.string.pn_ls_droid);
         String[] n3to8 = {"3", "4", "5", "6", "7", "8"};
         choice(R.string.pn_ls_cols, n3to8, n3to8, () -> String.valueOf(prefs.gridCols()), v -> prefs.gridCols(Integer.parseInt(v)));
@@ -89,8 +117,10 @@ public class LauncherSettingsActivity extends SettingsBase {
                 new String[]{"grid", "list"}, prefs::drawerStyle, prefs::drawerStyle);
         row(getString(R.string.pn_ls_hidden), () -> String.valueOf(prefs.hiddenApps().size()), v -> hiddenApps());
         toggle(R.string.pn_ls_lock, prefs::homeLock, prefs::homeLock);
+    }
 
-        // ── Play mode's top menu: show · hide · order ──
+    /** Play mode's top menu: show · hide · order */
+    private void menuSettings() {
         header(R.string.pn_ls_menus);
         note(getString(R.string.pn_ls_menus_note));
         java.util.List<String> order = prefs.sectionOrderOf(prefs.allSectionIds(this));
@@ -139,7 +169,10 @@ public class LauncherSettingsActivity extends SettingsBase {
                     }).show();
         });
         row(getString(R.string.pn_ls_menu_reset), null, v -> { prefs.sectionOrder(new java.util.ArrayList<>(java.util.Arrays.asList(Prefs.SECTION_IDS))); prefs.hiddenSections(new java.util.HashSet<>()); recreate(); });
+    }
 
+    /** Droid home gestures and look (AllTimes · Duo) */
+    private void gestureAndLook() {
         header(R.string.pn_ls_gestures);
         choice(R.string.pn_ls_up, new String[]{getString(R.string.pn_ls_g_drawer), getString(R.string.pn_ls_g_search), getString(R.string.pn_ls_g_none)},
                 new String[]{"drawer", "search", "none"}, prefs::swipeUp, prefs::swipeUp);
@@ -157,20 +190,6 @@ public class LauncherSettingsActivity extends SettingsBase {
         choice(R.string.pn_ls_anim, new String[]{getString(R.string.pn_ls_anim_off), getString(R.string.pn_ls_anim_fast), getString(R.string.pn_ls_anim_normal), getString(R.string.pn_ls_anim_slow)},
                 new String[]{"0.0", "0.6", "1.0", "1.5"}, () -> String.valueOf(prefs.animSpeed()), v -> prefs.animSpeed(Float.parseFloat(v)));
         note(getString(R.string.pn_ls_theme_note));
-
-        header(R.string.pn_ls_backup);
-        row(getString(R.string.pn_ls_backup), null, v -> {
-            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
-                    .putExtra(Intent.EXTRA_TITLE, "playnow-launcher.json");
-            try { startActivityForResult(i, REQ_BACKUP); } catch (Exception e) { Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show(); }
-        });
-        row(getString(R.string.pn_ls_restore), null, v -> {
-            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-            try { startActivityForResult(i, REQ_RESTORE); } catch (Exception e) { Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show(); }
-        });
-        row(getString(R.string.pn_ls_reset), null, v -> dialog().setTitle(R.string.pn_ls_reset)
-                .setPositiveButton(android.R.string.ok, (x, w) -> { prefs.droidLayout(""); Toast.makeText(this, R.string.pn_ls_saved, Toast.LENGTH_SHORT).show(); })
-                .setNegativeButton(android.R.string.cancel, null).show());
     }
 
     private void hiddenApps() {

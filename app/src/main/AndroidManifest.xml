@@ -17,7 +17,6 @@
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -77,29 +76,8 @@
             android:enabled="true"
             android:exported="true">
         </provider>
-        <receiver android:name=".StartExternalDisplayControlReceiver" />
-        <!-- quick menu from other apps by a controller combo (key events only) -->
-        <service android:name="com.namulabs.playnow.QuickAccessService" android:exported="true"
-            android:label="@string/pn_qa_title" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/quick_access_service" />
-        </service>
-        <!-- "Add to home screen" from other apps while PlayNow is the home app -->
-        <activity android:name="com.namulabs.playnow.PinShortcutActivity" android:exported="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true">
-            <intent-filter>
-                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
-            </intent-filter>
-        </activity>
-        <receiver android:name="com.namulabs.playnow.BootReceiver" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
-            </intent-filter>
-        </receiver>
+        <!-- Edition pieces: the home launcher (HOME, Home button, boot, quick menu from other apps, pinned shortcuts)
+             is in src/alltimes and src/duo; second screen / external display only in src/duo. -->
         <!-- Samsung multi-window support -->
         <uses-library
             android:name="com.sec.android.app.multiwindow"
@@ -135,7 +113,7 @@
 
         </activity>
 
-        <!-- PlayNow home launcher (also the app's entry in the app drawer) -->
+        <!-- PlayNow home (the app's entry in the app drawer; AllTimes / Duo add the HOME filter) -->
         <activity
             android:screenOrientation="sensorLandscape"
             android:name="com.namulabs.playnow.LauncherActivity"
@@ -149,11 +127,6 @@
             android:theme="@style/PlayNow.Launcher"
             android:windowSoftInputMode="adjustPan"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|orientation|screenSize|smallestScreenSize|layoutDirection|density">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -270,14 +243,6 @@
             <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
             <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
         </activity>
-        <activity
-            android:screenOrientation="sensorLandscape" android:name=".utils.ExternalDisplayControlActivity"
-            android:exported="false"
-            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
-            android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
-            android:taskAffinity=""
-            android:theme="@style/ExternalDisplayControllerTheme"/>
         <activity
             android:screenOrientation="sensorLandscape"
             android:name=".preferences.StreamSettings"

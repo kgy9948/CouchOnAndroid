@@ -95,15 +95,18 @@ public class SettingsActivity extends SettingsBase {
                 new String[]{"0", "30", "60", "90", "120"}, () -> String.valueOf(prefs.uiFps()),
                 v -> { prefs.uiFps(Integer.parseInt(v)); com.namulabs.playnow.ui.Bars.frameRate(getWindow(), prefs.uiFps()); });
 
-        header(R.string.pn_ls_title);
-        choice(R.string.pn_ls_mode, new String[]{getString(R.string.pn_droid_to_play), getString(R.string.pn_droid_to_droid)},
+        int lsTitle = Edition.HOME ? R.string.pn_ls_title : R.string.pn_ls_title_app;
+        header(lsTitle);
+        if (Edition.HOME) choice(R.string.pn_ls_mode, new String[]{getString(R.string.pn_droid_to_play), getString(R.string.pn_droid_to_droid)},
                 new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, prefs::launcherMode);
-        row(getString(R.string.pn_ls_title) + "  ›", null, v -> startActivity(new android.content.Intent(this, LauncherSettingsActivity.class)));
+        row(getString(lsTitle) + "  ›", null, v -> startActivity(new android.content.Intent(this, LauncherSettingsActivity.class)));
 
-        header(R.string.pn_set_home);
-        choice(R.string.pn_set_home_mode, new String[]{getString(R.string.pn_home_deck), getString(R.string.pn_home_vita), getString(R.string.pn_home_off)},
-                new String[]{Prefs.HOME_DECK, Prefs.HOME_VITA, Prefs.HOME_OFF}, prefs::homeMode, prefs::homeMode);
-        link(R.string.pn_set_make_default, new Intent(Settings.ACTION_HOME_SETTINGS));
+        if (Edition.HOME) {   // Home button and default home app: launcher editions only
+            header(R.string.pn_set_home);
+            choice(R.string.pn_set_home_mode, new String[]{getString(R.string.pn_home_deck), getString(R.string.pn_home_vita), getString(R.string.pn_home_off)},
+                    new String[]{Prefs.HOME_DECK, Prefs.HOME_VITA, Prefs.HOME_OFF}, prefs::homeMode, prefs::homeMode);
+            link(R.string.pn_set_make_default, new Intent(Settings.ACTION_HOME_SETTINGS));
+        }
 
         // Screen saver (from DeckNow): the home turns into a clock after a while untouched
         header(R.string.pn_saver_title);
@@ -121,6 +124,107 @@ public class SettingsActivity extends SettingsBase {
         note(getString(R.string.pn_saver_off_note));
         row(getString(R.string.pn_saver_preview), null, v -> Saver.show(this, prefs, prefs.saverStyle(), null));
 
+        if (Edition.DUAL) displaySettings();   // second screen · TV: Duo only
+
+        header(R.string.pn_pad_title);
+        link(R.string.pn_pad_open, new Intent(this, ControllersActivity.class));
+
+        // Shortcuts: a guide to every button, with the changeable ones changeable here
+        header(R.string.pn_keys_title);
+        String[] actL = Edition.HOME
+                ? new String[]{getString(R.string.pn_keys_a_settings), getString(R.string.pn_keys_a_quick), getString(R.string.pn_keys_a_mode),
+                        getString(R.string.pn_keys_a_fav), getString(R.string.pn_keys_a_details), getString(R.string.pn_ls_combo_off)}
+                : new String[]{getString(R.string.pn_keys_a_settings), getString(R.string.pn_keys_a_quick),
+                        getString(R.string.pn_keys_a_fav), getString(R.string.pn_keys_a_details), getString(R.string.pn_ls_combo_off)};
+        String[] actV = Edition.HOME ? new String[]{"settings", "quick", "mode", "fav", "details", "off"} : new String[]{"settings", "quick", "fav", "details", "off"};
+        note(getString(R.string.pn_keys_note));
+        if (Edition.HOME) choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
+                Prefs.COMBOS, prefs::modeCombo, v -> { prefs.modeCombo(v); warnComboClash(); });
+        choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB", "LB + RB + SELECT"},
+                Prefs.QCOMBOS, prefs::quickCombo, v -> { prefs.quickCombo(v); warnComboClash(); });
+        if (Edition.HOME) {   // quick menu from other apps (accessibility: key events only) — launcher editions
+            row(getString(R.string.pn_qa_title), () -> getString(QuickAccessService.enabled(this) ? R.string.pn_qa_on : R.string.pn_qa_off),
+                    v -> { try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) {} });
+            choice(R.string.pn_qa_combo, new String[]{"SELECT + START", "LB + RB", "LB + RB + SELECT", "L3 + R3", "SELECT", getString(R.string.pn_ls_combo_off)},
+                    new String[]{"selstart", "lbrb", "lbrbsel", "l3r3", "select", "off"}, prefs::otherAppCombo, prefs::otherAppCombo);
+            note(getString(R.string.pn_qa_note));
+        }
+        android.content.SharedPreferences dsp = android.preference.PreferenceManager.getDefaultSharedPreferences(this);
+        choice(R.string.pn_ss_menu_combo, new String[]{"LB + RB + START", "SELECT + START", "LB + RB + SELECT", "L3 + R3", "SELECT + R3", getString(R.string.pn_ls_combo_off)},
+                new String[]{"lbrbstart", "selstart", "lbrbselect", "l3r3", "selr3", "off"},
+                () -> dsp.getString("pn_menu_combo", "lbrbstart"), v -> dsp.edit().putString("pn_menu_combo", v).apply());
+        choice(R.string.pn_keys_select, actL, actV, () -> prefs.keyAction("select"), v -> prefs.keyAction("select", v));
+        choice(R.string.pn_keys_x, actL, actV, () -> prefs.keyAction("x"), v -> prefs.keyAction("x", v));
+        choice(R.string.pn_keys_y, actL, actV, () -> prefs.keyAction("y"), v -> prefs.keyAction("y", v));
+        row(getString(R.string.pn_keys_fixed), () -> getString(R.string.pn_keys_fixed_list), null);
+
+        header(R.string.pn_set_stream);
+        toggle(R.string.pn_set_auto_connect, prefs::autoConnect, prefs::autoConnect);
+        link(R.string.pn_set_stream_settings, new Intent(this, StreamSettingsActivity.class));
+        link(R.string.pn_set_stream_advanced, new Intent(this, StreamSettings.class));
+        row(getString(R.string.pn_add_pc), null, v -> AddPcSheet.show(this, dialog(), d -> android.widget.Toast.makeText(this, R.string.pn_addpc_added, android.widget.Toast.LENGTH_SHORT).show()));
+
+        header(R.string.pn_set_retro);
+        row(R.string.pn_set_rom_folders, () -> String.valueOf(prefs.romFolders().size()), v -> editFolders());
+        row(R.string.pn_set_add_folder, null, v -> LauncherActivity.pickRomFolder(this));
+        row(R.string.pn_set_rescan, () -> catalog.scanning() ? getString(R.string.pn_set_scanning) : getString(R.string.pn_set_found_roms, catalog.romCount()), v -> {
+            catalog.rescanRoms(this::refresh);
+            refresh();
+        });
+        row(R.string.pn_set_emulators, null, v -> chooseSystem());
+
+        header(R.string.pn_set_apps);
+        toggle(R.string.pn_set_show_system, prefs::showSystemApps, prefs::showSystemApps);
+        row(R.string.pn_set_hidden, () -> String.valueOf(prefs.hidden().size()), v -> {
+            prefs.hidden(new java.util.HashSet<>());
+            Toast.makeText(this, R.string.pn_set_unhide_all, Toast.LENGTH_SHORT).show();
+            refresh();
+        });
+
+        header(R.string.pn_set_android);
+        row(getString(R.string.pn_setup_again), null, v -> startActivity(new Intent(this, SetupActivity.class)));
+        row(getString(R.string.pn_sys_title), null, v -> startActivity(new Intent(this, SystemSettingsActivity.class)));
+        link(R.string.pn_set_android_settings, new Intent(Settings.ACTION_SETTINGS));
+        if (Edition.HOME) row(getString(R.string.pn_exit_title), null, v -> ExitHome.show(this));
+
+        header(R.string.pn_upd_title);
+        row(getString(R.string.pn_upd_version), () -> "v" + Updater.current() + "  ·  " + Edition.NAME, v -> {});
+        row(getString(R.string.pn_upd_check), () -> updStatus, v -> checkUpdate());
+        toggle(R.string.pn_upd_auto, () -> Updater.auto(this), v -> Updater.auto(this, v));
+        toggle(R.string.pn_upd_previews, () -> Updater.previews(this), v -> Updater.previews(this, v));
+        link(R.string.pn_upd_all, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + Updater.REPO + "/releases")));
+
+        // ── 실험실 ──
+        header(R.string.pn_labs);
+        note(getString(R.string.pn_labs_warn));
+        int[][] labs = {{R.string.pn_lab_dnd, R.string.pn_lab_dnd_d}, {R.string.pn_lab_bright, R.string.pn_lab_bright_d},
+                {R.string.pn_lab_sustain, R.string.pn_lab_sustain_d}, {R.string.pn_lab_notouch, R.string.pn_lab_notouch_d},
+                {R.string.pn_lab_bubble, R.string.pn_lab_bubble_d},
+                {R.string.pn_lab_noanim, R.string.pn_lab_noanim_d}, {R.string.pn_lab_noscan, R.string.pn_lab_noscan_d},
+                {R.string.pn_lab_wifill, R.string.pn_lab_wifill_d}};
+        for (int i = 0; i < Labs.ALL.length; i++) {
+            final String id = Labs.ALL[i];
+            final int[] t = labs[i];
+            toggle(t[0], () -> Labs.on(this, id), v -> {
+                if (v && Labs.system(id)) { warnSystemLab(id, t[0]); return; }   // warn first; turned on only after "I understand"
+                Labs.set(this, id, v);
+                if (v && Labs.DND.equals(id) && !Permissions.canDnd(this)) Permissions.grantDnd(this);   // needs Do Not Disturb access
+                if (v && Labs.BUBBLE.equals(id) && !Bubble.allowed(this)) Permissions.grantOverlay(this);   // needs "Display over other apps"
+            });
+            note(getString(t[1]));
+        }
+        row(getString(R.string.pn_lab_restore), null, v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.pn_lab_restore).setMessage(R.string.pn_lab_restore_msg)
+                .setPositiveButton(R.string.pn_lab_restore, (d, w) -> { Labs.restoreAll(this); refresh(); })
+                .setNegativeButton(R.string.pn_cancel, null).show());
+
+        header(R.string.pn_set_about);
+        note(getString(Edition.HOME ? R.string.pn_about_text : R.string.pn_about_text_app) + "\n\n" + Edition.NAME + "  v" + BuildConfig.VERSION_NAME);
+        link(R.string.pn_set_about, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kgy9948/PlayNowAndroid")));
+    }
+
+    /** Second screen · TV (Duo) */
+    private void displaySettings() {
         header(R.string.pn_set_displays);
         choice(R.string.pn_set_display_role, new String[]{getString(R.string.pn_display_auto), getString(R.string.pn_display_dual), getString(R.string.pn_display_tv), getString(R.string.pn_display_off)},
                 new String[]{Prefs.DISPLAY_AUTO, Prefs.DISPLAY_DUAL, Prefs.DISPLAY_TV, Prefs.DISPLAY_OFF}, prefs::displayRole, prefs::displayRole);
@@ -167,98 +271,6 @@ public class SettingsActivity extends SettingsBase {
         }
         row(R.string.pn_d2_system, null, v -> { try { startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS)); } catch (Exception ignored) {} });
         note(getString(R.string.pn_d2_note));
-
-        header(R.string.pn_pad_title);
-        link(R.string.pn_pad_open, new Intent(this, ControllersActivity.class));
-
-        // Shortcuts: a guide to every button, with the changeable ones changeable here
-        header(R.string.pn_keys_title);
-        String[] actL = {getString(R.string.pn_keys_a_settings), getString(R.string.pn_keys_a_quick), getString(R.string.pn_keys_a_mode),
-                getString(R.string.pn_keys_a_fav), getString(R.string.pn_keys_a_details), getString(R.string.pn_ls_combo_off)};
-        String[] actV = {"settings", "quick", "mode", "fav", "details", "off"};
-        note(getString(R.string.pn_keys_note));
-        choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
-                Prefs.COMBOS, prefs::modeCombo, v -> { prefs.modeCombo(v); warnComboClash(); });
-        choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB", "LB + RB + SELECT"},
-                Prefs.QCOMBOS, prefs::quickCombo, v -> { prefs.quickCombo(v); warnComboClash(); });
-        // quick menu from other apps (accessibility: key events only)
-        row(getString(R.string.pn_qa_title), () -> getString(QuickAccessService.enabled(this) ? R.string.pn_qa_on : R.string.pn_qa_off),
-                v -> { try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) {} });
-        choice(R.string.pn_qa_combo, new String[]{"SELECT + START", "LB + RB", "LB + RB + SELECT", "L3 + R3", "SELECT", getString(R.string.pn_ls_combo_off)},
-                new String[]{"selstart", "lbrb", "lbrbsel", "l3r3", "select", "off"}, prefs::otherAppCombo, prefs::otherAppCombo);
-        note(getString(R.string.pn_qa_note));
-        android.content.SharedPreferences dsp = android.preference.PreferenceManager.getDefaultSharedPreferences(this);
-        choice(R.string.pn_ss_menu_combo, new String[]{"LB + RB + START", "SELECT + START", "LB + RB + SELECT", "L3 + R3", "SELECT + R3", getString(R.string.pn_ls_combo_off)},
-                new String[]{"lbrbstart", "selstart", "lbrbselect", "l3r3", "selr3", "off"},
-                () -> dsp.getString("pn_menu_combo", "lbrbstart"), v -> dsp.edit().putString("pn_menu_combo", v).apply());
-        choice(R.string.pn_keys_select, actL, actV, () -> prefs.keyAction("select"), v -> prefs.keyAction("select", v));
-        choice(R.string.pn_keys_x, actL, actV, () -> prefs.keyAction("x"), v -> prefs.keyAction("x", v));
-        choice(R.string.pn_keys_y, actL, actV, () -> prefs.keyAction("y"), v -> prefs.keyAction("y", v));
-        row(getString(R.string.pn_keys_fixed), () -> getString(R.string.pn_keys_fixed_list), null);
-
-        header(R.string.pn_set_stream);
-        toggle(R.string.pn_set_auto_connect, prefs::autoConnect, prefs::autoConnect);
-        link(R.string.pn_set_stream_settings, new Intent(this, StreamSettingsActivity.class));
-        link(R.string.pn_set_stream_advanced, new Intent(this, StreamSettings.class));
-        row(getString(R.string.pn_add_pc), null, v -> AddPcSheet.show(this, dialog(), d -> android.widget.Toast.makeText(this, R.string.pn_addpc_added, android.widget.Toast.LENGTH_SHORT).show()));
-
-        header(R.string.pn_set_retro);
-        row(R.string.pn_set_rom_folders, () -> String.valueOf(prefs.romFolders().size()), v -> editFolders());
-        row(R.string.pn_set_add_folder, null, v -> LauncherActivity.pickRomFolder(this));
-        row(R.string.pn_set_rescan, () -> catalog.scanning() ? getString(R.string.pn_set_scanning) : getString(R.string.pn_set_found_roms, catalog.romCount()), v -> {
-            catalog.rescanRoms(this::refresh);
-            refresh();
-        });
-        row(R.string.pn_set_emulators, null, v -> chooseSystem());
-
-        header(R.string.pn_set_apps);
-        toggle(R.string.pn_set_show_system, prefs::showSystemApps, prefs::showSystemApps);
-        row(R.string.pn_set_hidden, () -> String.valueOf(prefs.hidden().size()), v -> {
-            prefs.hidden(new java.util.HashSet<>());
-            Toast.makeText(this, R.string.pn_set_unhide_all, Toast.LENGTH_SHORT).show();
-            refresh();
-        });
-
-        header(R.string.pn_set_android);
-        row(getString(R.string.pn_setup_again), null, v -> startActivity(new Intent(this, SetupActivity.class)));
-        row(getString(R.string.pn_sys_title), null, v -> startActivity(new Intent(this, SystemSettingsActivity.class)));
-        link(R.string.pn_set_android_settings, new Intent(Settings.ACTION_SETTINGS));
-        row(getString(R.string.pn_exit_title), null, v -> ExitHome.show(this));
-
-        header(R.string.pn_upd_title);
-        row(getString(R.string.pn_upd_version), () -> "v" + Updater.current(), v -> {});
-        row(getString(R.string.pn_upd_check), () -> updStatus, v -> checkUpdate());
-        toggle(R.string.pn_upd_auto, () -> Updater.auto(this), v -> Updater.auto(this, v));
-        toggle(R.string.pn_upd_previews, () -> Updater.previews(this), v -> Updater.previews(this, v));
-        link(R.string.pn_upd_all, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + Updater.REPO + "/releases")));
-
-        // ── 실험실 ──
-        header(R.string.pn_labs);
-        note(getString(R.string.pn_labs_warn));
-        int[][] labs = {{R.string.pn_lab_dnd, R.string.pn_lab_dnd_d}, {R.string.pn_lab_bright, R.string.pn_lab_bright_d},
-                {R.string.pn_lab_sustain, R.string.pn_lab_sustain_d}, {R.string.pn_lab_notouch, R.string.pn_lab_notouch_d},
-                {R.string.pn_lab_bubble, R.string.pn_lab_bubble_d},
-                {R.string.pn_lab_noanim, R.string.pn_lab_noanim_d}, {R.string.pn_lab_noscan, R.string.pn_lab_noscan_d},
-                {R.string.pn_lab_wifill, R.string.pn_lab_wifill_d}};
-        for (int i = 0; i < Labs.ALL.length; i++) {
-            final String id = Labs.ALL[i];
-            final int[] t = labs[i];
-            toggle(t[0], () -> Labs.on(this, id), v -> {
-                if (v && Labs.system(id)) { warnSystemLab(id, t[0]); return; }   // warn first; turned on only after "I understand"
-                Labs.set(this, id, v);
-                if (v && Labs.DND.equals(id) && !Permissions.canDnd(this)) Permissions.grantDnd(this);   // needs Do Not Disturb access
-                if (v && Labs.BUBBLE.equals(id) && !Bubble.allowed(this)) Permissions.grantOverlay(this);   // needs "Display over other apps"
-            });
-            note(getString(t[1]));
-        }
-        row(getString(R.string.pn_lab_restore), null, v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(R.string.pn_lab_restore).setMessage(R.string.pn_lab_restore_msg)
-                .setPositiveButton(R.string.pn_lab_restore, (d, w) -> { Labs.restoreAll(this); refresh(); })
-                .setNegativeButton(R.string.pn_cancel, null).show());
-
-        header(R.string.pn_set_about);
-        note(getString(R.string.pn_about_text) + "\n\nv" + BuildConfig.VERSION_NAME);
-        link(R.string.pn_set_about, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kgy9948/PlayNowAndroid")));
     }
 
     private String updStatus = "";

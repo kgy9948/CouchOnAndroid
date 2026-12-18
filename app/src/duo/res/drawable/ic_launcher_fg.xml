@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PlayNowDuo launcher glyph (PlayNow edition icon, unified NAMU.LABS style: kgy9948.github.io/branding/namu_icons.py) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:pivotX="54" android:pivotY="54" android:scaleX="0.88" android:scaleY="0.88">
+    <path android:pathData="M40,24h28a5,5 0 0,1 5,5v12a5,5 0 0,1 -5,5h-28a5,5 0 0,1 -5,-5v-12a5,5 0 0,1 5,-5z" android:strokeColor="#FFFFFF" android:strokeWidth="6"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M37,53h34a10,10 0 0,1 10,10v7a10,10 0 0,1 -10,10h-34a10,10 0 0,1 -10,-10v-7a10,10 0 0,1 10,-10z" android:strokeColor="#FFFFFF" android:strokeWidth="6"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M40,61.5v10M35,66.5h10" android:strokeColor="#FFFFFF" android:strokeWidth="6"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M62,60.5l10,6l-10,6z" android:fillColor="#FFFFFF" />
+  </group>
+</vector>

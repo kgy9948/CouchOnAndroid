@@ -242,10 +242,12 @@ public final class Catalog implements StreamSource.Listener {
 
         // Apps
         Section ap = new Section(Section.APPS, ctx.getString(R.string.pn_sec_apps), 'A');
-        Tile droidTile = new Tile(Tile.Kind.ACTION, "act:droid", ctx.getString(R.string.pn_droid_to_droid));
-        droidTile.glyph = 'A';
-        ap.tiles.add(droidTile);
-        byId.put(droidTile.id, droidTile);
+        if (com.namulabs.playnow.Edition.HOME) {   // Droid mode: launcher editions only
+            Tile droidTile = new Tile(Tile.Kind.ACTION, "act:droid", ctx.getString(R.string.pn_droid_to_droid));
+            droidTile.glyph = 'A';
+            ap.tiles.add(droidTile);
+            byId.put(droidTile.id, droidTile);
+        }
         ap.tiles.addAll(apps);
         put(ap);
 
@@ -321,9 +323,9 @@ public final class Catalog implements StreamSource.Listener {
         addSetting(set, "set:display", R.string.pn_set_display, 'D');
         addSetting(set, "set:sound", R.string.pn_set_sound, 'S');
         addSetting(set, "set:battery", R.string.pn_set_battery, 'P');
-        addSetting(set, "set:home_app", R.string.pn_set_make_default, 'H');
+        if (com.namulabs.playnow.Edition.HOME) addSetting(set, "set:home_app", R.string.pn_set_make_default, 'H');
         addSetting(set, "set:android", R.string.pn_set_android_settings, 'A');
-        addSetting(set, "set:exit", R.string.pn_exit_title, 'X');
+        if (com.namulabs.playnow.Edition.HOME) addSetting(set, "set:exit", R.string.pn_exit_title, 'X');
         put(set);
 
         if (listener != null) listener.onCatalogChanged();

@@ -66,7 +66,7 @@ public final class Permissions {
         row.add(R.string.pn_perm_write, () -> state(a, canWriteSettings(a)), () -> grantWriteSettings(a));
         if (Build.VERSION.SDK_INT >= 23) row.add(R.string.pn_perm_dnd, () -> state(a, canDnd(a)), () -> grantDnd(a));
         if (Build.VERSION.SDK_INT >= 26) row.add(R.string.pn_perm_install, () -> state(a, canInstall(a)), () -> grantInstall(a));
-        row.add(R.string.pn_perm_home, () -> state(a, isHome(a)), () -> requestHome(a));
+        if (Edition.HOME) row.add(R.string.pn_perm_home, () -> state(a, isHome(a)), () -> requestHome(a));
         if (Build.VERSION.SDK_INT >= 23) row.add(R.string.pn_perm_overlay, () -> state(a, canOverlay(a)), () -> grantOverlay(a));
         row.add(R.string.pn_perm_usage, () -> state(a, Recents.usageAllowed(a)), () -> open(a, new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
     }

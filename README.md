@@ -8,7 +8,31 @@ It is a fork of [Artemis](https://github.com/ClassicOldSong/moonlight-android) (
 is theirs; the launcher, home layouts, quick menu, settings screens and PlayNow integration are new.
 The original Artemis README is kept as [README.artemis.md](README.artemis.md).
 
-> Status: **preview (0.1.0)**. Built and smoke-tested on the Android emulator only.
+## Editions
+
+Since 0.9.0 PlayNow is built as three apps from this one codebase (product flavor dimension `edition`,
+flags in `BuildConfig.EDITION_HOME` / `EDITION_DUAL`, see `app/src/main/java/com/namulabs/playnow/Edition.java`).
+Each has its own package, so they install side by side:
+
+| Edition | Package | Home launcher | Second screen / TV | Release asset |
+|---|---|---|---|---|
+| **PlayNow Compact** | `com.namulabs.playnow.compact` | – | – | `PlayNow-Compact-<ver>-<abi>.apk` |
+| **PlayNow AllTimes** | `com.namulabs.playnow.alltimes` | ✓ | – | `PlayNow-AllTimes-<ver>-<abi>.apk` |
+| **PlayNow Duo** | `com.namulabs.playnow` | ✓ | ✓ | `PlayNow-Duo-<ver>-<abi>.apk` |
+
+- **Compact** is a normal app: game library, PC streaming (incl. the P2P tunnel), controller UI and settings.
+- **AllTimes** adds the home launcher: HOME category, Home-button quick menu, lock screen, open on boot,
+  Play ↔ Droid mode and the quick-menu accessibility service.
+- **Duo** is everything (PlayNow up to 0.8.0): AllTimes plus the second screen, TV and external display.
+  It keeps the original package, so older installs update to Duo.
+
+The launcher pieces of the manifest live in `app/src/alltimes` and `app/src/duo`, the display pieces in `app/src/duo`;
+settings, setup steps and menu items for missing features are hidden and their code paths are compiled out.
+The in-app updater only takes its own edition's asset. Releases also attach the Duo APK under the pre-0.9.0 name
+`PlayNow-<ver>-<abi>.apk`, because updaters up to 0.8.0 take the first asset ending in `-<abi>.apk` — upload those first.
+versionCode: Compact / AllTimes / Duo = 28 / 29 / 30 for 0.9.0; add 3 to each per release.
+
+> Status: **preview (0.9.0)**. Built and smoke-tested on the Android emulator only.
 
 ## What it does
 
@@ -39,10 +63,10 @@ Requirements: JDK 17+, Android SDK (compileSdk 36), NDK 27.3.
 ```
 git clone --recursive https://github.com/kgy9948/PlayNowAndroid
 cd PlayNowAndroid
-gradlew assembleNonRoot_gameDebug
+gradlew assembleNonRoot_gameDuoDebug        (or …CompactDebug / …AlltimesDebug, or assembleRelease for all)
 ```
 
-The APKs land in `app/build/outputs/apk/nonRoot_game/debug/`. Application ID: `com.namulabs.playnow`.
+The APKs land in `app/build/outputs/apk/nonRoot_game<Edition>/debug/`, one per CPU type.
 
 ## License and credits
 
@@ -59,4 +83,8 @@ Contact: kgy9948@naver.com · X [@daenamu_Labs](https://x.com/daenamu_Labs)
 설치한 게임·앱, **PC 게임(스트리밍)**, **에뮬레이터·롬**, 최근 항목, 컬렉션을 한곳에서 컨트롤러로 다룹니다.
 홈 화면 레이아웃 8종(모두 독자 디자인), 홈 버튼 퀵메뉴(첫 번째: 퀵메뉴 / 두 번째: 홈),
 듀얼 화면·외부 디스플레이(TV) 지원, PlayNow Host PC 자동 연결, 다크/라이트/자동, 한국어/영어를 지원합니다.
-현재 미리보기(0.1.0)이며 에뮬레이터에서만 확인했습니다.
+0.9.0 부터 세 가지 판으로 나뉩니다 (같이 설치 가능):
+**PlayNow Compact** (`com.namulabs.playnow.compact`, 보통 앱 — 런처 · 두 번째 화면 없음),
+**PlayNow AllTimes** (`com.namulabs.playnow.alltimes`, 홈 런처 기능 포함 · 두 번째 화면 없음),
+**PlayNow Duo** (`com.namulabs.playnow`, 전부 — 두 번째 화면 · TV 연결 포함, 0.8.0 이하에서 그대로 업데이트됨).
+현재 미리보기(0.9.0)이며 에뮬레이터에서만 확인했습니다.

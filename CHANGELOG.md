@@ -3,6 +3,50 @@
 이전 버전(0.7.1 까지)의 변경 내역은 [GitHub Releases](https://github.com/kgy9948/PlayNowAndroid/releases) 에 있습니다.
 Earlier versions (up to 0.7.1) are described in [GitHub Releases](https://github.com/kgy9948/PlayNowAndroid/releases).
 
+## 0.9.0
+
+### 새 소식: PlayNow 가 세 가지 판으로 나뉩니다
+같은 코드에서 만든 세 앱이고, 패키지가 달라서 **함께 설치할 수 있습니다**. 필요한 만큼만 고르세요.
+
+| 판 | 패키지 | 들어 있는 것 |
+|---|---|---|
+| **PlayNow Compact** | `com.namulabs.playnow.compact` | 보통 앱: 게임 라이브러리 · PC 스트리밍 (P2P 포함) · 컨트롤러 화면 · 설정. 홈 앱(런처)이 아니고 두 번째 화면 / TV 도 없음 |
+| **PlayNow AllTimes** | `com.namulabs.playnow.alltimes` | Compact + **홈 런처**: 홈 앱으로 쓰기 · 홈 버튼 빠른 메뉴 · 잠금 화면 · 켤 때 열기 · Play ↔ Droid 모드 · 다른 앱에서 빠른 메뉴(접근성). 두 번째 화면 / TV 없음 |
+| **PlayNow Duo** | `com.namulabs.playnow` | 전부: AllTimes + **두 번째 화면 · TV · 외부 디스플레이** (지금까지의 PlayNow 그대로) |
+
+- 각 판은 아이콘이 다르고 (Compact: 패드 · AllTimes: 지붕 아래 패드 · Duo: TV 와 패드) 이름이 'PlayNow Compact / AllTimes / Duo' 로 보입니다.
+- 없는 기능은 설정 · 처음 설정(마법사) · 빠른 메뉴 · 홈 타일에서 모두 숨겼고 코드도 돌지 않습니다.
+  - Compact 에는 '홈 앱으로 설정' · 홈 버튼 · 잠금 화면 · 켤 때 열기 · Droid 모드 · 다른 앱에서 빠른 메뉴 · 'PlayNow 종료 (일반 홈으로)' 가 없고, 'Launcher settings' 는 '홈 화면 설정' 이 됩니다.
+  - Compact · AllTimes 에는 설정 › 두 번째 화면 · TV, 처음 설정의 '두 번째 화면 · TV' 단계, 앱을 다른 화면에서 열기, 스트리밍 고급 설정의 '외부 디스플레이에서 스트리밍' 이 없습니다.
+- 설정 › 업데이트 › 버전에 어떤 판인지 같이 보입니다.
+
+### 업데이트
+- **지금 PlayNow (0.8.0 이하) 를 쓰고 있다면 그대로 PlayNow Duo 로 업데이트됩니다** — 같은 패키지라 설정 · 짝지은 PC 가 그대로 남습니다.
+- 앱 안의 업데이트는 **자기 판의 APK 만** 받습니다 (`PlayNow-Compact-…` / `PlayNow-AllTimes-…` / `PlayNow-Duo-…`). 다른 판으로 바꾸려면 그 판을 새로 설치하세요 (설정은 옮겨지지 않습니다).
+- 릴리스에는 0.8.0 이하의 업데이트 기능을 위해 Duo APK 를 옛 이름 (`PlayNow-0.9.0-<CPU>.apk`) 으로도 함께 올립니다.
+
+---
+
+### New: PlayNow now comes in three editions
+Three apps from one codebase, each with its own package, so they **can be installed side by side**. Pick what you need.
+
+| Edition | Package | What's in it |
+|---|---|---|
+| **PlayNow Compact** | `com.namulabs.playnow.compact` | A normal app: game library, PC streaming (incl. P2P), controller UI and settings. Not a home app (launcher), no second screen / TV |
+| **PlayNow AllTimes** | `com.namulabs.playnow.alltimes` | Compact + the **home launcher**: use as the Home app, Home-button quick menu, lock screen, open on boot, Play ↔ Droid mode, quick menu from other apps (accessibility). No second screen / TV |
+| **PlayNow Duo** | `com.namulabs.playnow` | Everything: AllTimes + **second screen, TV and external display** (PlayNow as it was) |
+
+- Each edition has its own icon (Compact: a pad · AllTimes: a pad under a roof · Duo: a TV over a pad) and shows as "PlayNow Compact / AllTimes / Duo".
+- Features an edition lacks are hidden everywhere — settings, the first-run setup, the quick menu, home tiles — and their code never runs.
+  - Compact has no "Make PlayNow the home app", Home button, lock screen, open on boot, Droid mode, quick menu from other apps or "Exit PlayNow (normal home)"; "Launcher settings" becomes "Home screen settings".
+  - Compact and AllTimes have no Settings › Second screen · TV, no "Second screen · TV" setup step, no "open on the other screen", and no "stream on the external display" in the advanced streaming settings.
+- Settings › Updates › Version also shows the edition.
+
+### Updating
+- **If you use PlayNow 0.8.0 or older, it updates to PlayNow Duo** — same package, so settings and paired PCs stay.
+- The in-app updater only takes **its own edition's APK** (`PlayNow-Compact-…` / `PlayNow-AllTimes-…` / `PlayNow-Duo-…`). To change edition, install the other one (settings are not carried over).
+- For the updater in 0.8.0 and older, each release also carries the Duo APK under the old name (`PlayNow-0.9.0-<abi>.apk`).
+
 ## 0.8.0
 
 ### 새 기능

@@ -27,9 +27,13 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * Updates PlayNow from its GitHub releases. Each release carries one APK per CPU type
- * (PlayNow-&lt;version&gt;-&lt;abi&gt;.apk); the updater picks the newest release with an APK for
- * this device, downloads it into the cache and hands it to the Android package installer.
+ * Updates PlayNow from its GitHub releases. Since 0.9.0 each release carries one APK per edition and CPU type
+ * (PlayNow-&lt;Compact|AllTimes|Duo&gt;-&lt;version&gt;-&lt;abi&gt;.apk) — the editions are different packages, so the
+ * updater only ever takes its own edition's APK. Duo (com.namulabs.playnow, the app before 0.9.0) also accepts the
+ * old name PlayNow-&lt;version&gt;-&lt;abi&gt;.apk, which releases keep attaching (= the Duo APK) so 0.8.0 and older
+ * updaters, which take the first asset ending in -&lt;abi&gt;.apk, keep updating to Duo.
+ * The updater picks the newest release with an APK for this device, downloads it into the cache and hands it to
+ * the Android package installer.
  */
 public final class Updater {
     public static final String REPO = "kgy9948/PlayNowAndroid";
@@ -99,11 +103,14 @@ public final class Updater {
             JSONObject pick = null;
             String pickAbi = null;
             for (String abi : Build.SUPPORTED_ABIS) {               // most preferred ABI first
+                JSONObject legacy = null;
                 for (int k = 0; k < assets.length() && pick == null; k++) {
                     JSONObject as = assets.getJSONObject(k);
                     String name = as.optString("name");
-                    if (name.endsWith("-" + abi + ".apk")) { pick = as; pickAbi = abi; }
+                    if (ownAsset(name, abi)) { pick = as; pickAbi = abi; }
+                    else if (legacy == null && legacyAsset(name, abi)) legacy = as;
                 }
+                if (pick == null && legacy != null) { pick = legacy; pickAbi = abi; }   // Duo: releases before 0.9.0
                 if (pick != null) break;
             }
             if (pick == null) continue;
@@ -126,7 +133,7 @@ public final class Updater {
      * Release list, without spending the GitHub API's 60-calls-an-hour-per-address limit when possible:
      * 1. the site's releases.json (same shape, trusted when under 3 hours old),
      * 2. the GitHub API,
-     * 3. github.com/…/releases/latest redirect (newest tag; asset names follow PlayNow-<ver>-<abi>.apk).
+     * 3. github.com/…/releases/latest redirect (newest tag; asset names follow PlayNow-<Edition>-<ver>-<abi>.apk).
      */
     static JSONArray releases() throws Exception {
         try {
@@ -162,11 +169,21 @@ public final class Updater {
         String ver = versionOf(tag);
         JSONArray assets = new JSONArray();
         for (String abi : Build.SUPPORTED_ABIS) {
-            String n = "PlayNow-" + ver + "-" + abi + ".apk";
+            String n = "PlayNow-" + Edition.assetTag() + "-" + ver + "-" + abi + ".apk";   // asset names since 0.9.0
             assets.put(new JSONObject().put("name", n).put("size", 0)
                     .put("browser_download_url", "https://github.com/" + REPO + "/releases/download/" + tag + "/" + n));
         }
         return new JSONArray().put(new JSONObject().put("tag_name", tag).put("html_url", loc).put("assets", assets));
+    }
+
+    /** This edition's APK: PlayNow-&lt;Tag&gt;-&lt;version&gt;[-preview]-&lt;abi&gt;.apk */
+    static boolean ownAsset(String name, String abi) {
+        return name.matches("PlayNow-" + Edition.assetTag() + "-[\\d.]+(-preview)?-" + java.util.regex.Pattern.quote(abi) + "\\.apk");
+    }
+
+    /** Old name PlayNow-&lt;version&gt;[-preview]-&lt;abi&gt;.apk = the full app = Duo only (never Compact / AllTimes). */
+    static boolean legacyAsset(String name, String abi) {
+        return Edition.DUAL && Edition.HOME && name.matches("PlayNow-[\\d.]+(-preview)?-" + java.util.regex.Pattern.quote(abi) + "\\.apk");
     }
 
     /** "v0.1.2-preview" -> "0.1.2"; non-numeric tags give "". */
@@ -228,7 +245,7 @@ public final class Updater {
             File[] old = dir.listFiles();
             if (old != null) for (File f : old) //noinspection ResultOfMethodCallIgnored
                 f.delete();
-            File out = new File(dir, "PlayNow-" + r.version + "-" + r.abi + ".apk");
+            File out = new File(dir, "PlayNow-" + Edition.assetTag() + "-" + r.version + "-" + r.abi + ".apk");
             String err = null;
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(r.asset).openConnection();
