@@ -794,4 +794,8 @@
     <string name="pn_sc_added">Shortcut added: %1$s</string>
     <string name="pn_sc_failed">Could not open the shortcut</string>
     <string name="pn_sc_remove">Remove shortcut</string>
+    <string name="pn_setup_start">Start · idle</string>
+    <string name="pn_setup_d2">Second screen · TV</string>
+    <string name="pn_setup_d2_note">Choose what shows where when a dual-screen device, an external monitor or a TV is connected. Nothing changes without one.</string>
+    <string name="pn_setup_labs_more">Labs that change Android settings (animations off, background scans off) can be turned on in Settings › Labs after their warning.</string>
 </resources>

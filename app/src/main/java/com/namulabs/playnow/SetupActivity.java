@@ -12,7 +12,7 @@ import com.limelight.preferences.AddComputerManually;
  * Android settings, and connecting a PC. Shown once on the first start; Settings › Run setup again.
  */
 public class SetupActivity extends SettingsBase {
-    private static final int STEPS = 5;
+    private static final int STEPS = 8;
     private int step;
 
     @Override protected int titleRes() { return R.string.pn_setup_title; }
@@ -25,7 +25,7 @@ public class SetupActivity extends SettingsBase {
 
     @Override protected void onResume() {
         super.onResume();
-        if (list != null && step == 2) show(step);   // permission states after coming back
+        if (list != null && step == 4) show(step);   // permission states after coming back
     }
 
     private void show(int s) {
@@ -52,6 +52,11 @@ public class SetupActivity extends SettingsBase {
                 toggle(R.string.pn_set_boot_anim, prefs::bootAnim, prefs::bootAnim);
                 toggle(R.string.pn_set_sfx, prefs::sfx, v -> { prefs.sfx(v); com.namulabs.playnow.ui.Sfx.init(this); });
                 row(getString(R.string.pn_set_boot_preview), null, v -> com.namulabs.playnow.ui.BootView.play(this, prefs.skin(), Palette.of(prefs.skin(), prefs.dark(this)), true));
+                // home music (quiet music on the Play mode home)
+                toggle(R.string.pn_music, prefs::homeMusic, v -> { prefs.homeMusic(v); if (!v) HomeMusic.stop(); });
+                String[] trL = new String[HomeMusic.TRACKS.length];
+                for (int i = 0; i < trL.length; i++) trL[i] = HomeMusic.label(this, HomeMusic.TRACKS[i]);
+                choice(R.string.pn_music_track, trL, HomeMusic.TRACKS, prefs::homeMusicTrack, prefs::homeMusicTrack);
                 break;
             case 1:
                 header(R.string.pn_setup_mode);
@@ -63,17 +68,48 @@ public class SetupActivity extends SettingsBase {
                 toggle(R.string.pn_set_fill_screen, prefs::fillScreen, v -> { prefs.fillScreen(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
                 toggle(R.string.pn_set_hide_status, prefs::hideStatusBar, v -> { prefs.hideStatusBar(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
                 toggle(R.string.pn_set_hide_nav, prefs::hideNavBar, v -> { prefs.hideNavBar(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
+                header(R.string.pn_setup_start);
+                toggle(R.string.pn_ls_open_boot, prefs::openOnBoot, v -> { prefs.openOnBoot(v); if (v && !Permissions.canOverlay(this)) Permissions.grantOverlay(this); });
+                toggle(R.string.pn_ls_show_lock, prefs::showOnLock, prefs::showOnLock);
+                String[] sMinL = {getString(R.string.pn_ls_combo_off), getString(R.string.pn_saver_min, 2), getString(R.string.pn_saver_min, 5), getString(R.string.pn_saver_min, 10)};
+                choice(R.string.pn_saver_after, sMinL, new String[]{"0", "2", "5", "10"}, () -> String.valueOf(prefs.saverMin()), v -> prefs.saverMin(Integer.parseInt(v)));
                 break;
             case 2:
+                // second screen / TV: dual-screen devices and an external monitor
+                note(getString(R.string.pn_setup_d2_note));
+                choice(R.string.pn_set_display_role, new String[]{getString(R.string.pn_display_auto), getString(R.string.pn_display_dual), getString(R.string.pn_display_tv), getString(R.string.pn_display_off)},
+                        new String[]{Prefs.DISPLAY_AUTO, Prefs.DISPLAY_DUAL, Prefs.DISPLAY_TV, Prefs.DISPLAY_OFF}, prefs::displayRole, prefs::displayRole);
+                choice(R.string.pn_scr_setting, new String[]{getString(R.string.pn_scr_auto), getString(R.string.pn_scr_main), getString(R.string.pn_scr_second), getString(R.string.pn_scr_ask)},
+                        new String[]{"auto", "main", "second", "ask"}, prefs::appScreen, prefs::appScreen);
+                note(getString(R.string.pn_scr_note));
+                break;
+            case 3:
+                // controller and shortcuts (same values as Settings › Shortcuts)
+                note(getString(R.string.pn_keys_note));
+                choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
+                        Prefs.COMBOS, prefs::modeCombo, v -> { prefs.modeCombo(v); warnComboClash(); });
+                choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB", "LB + RB + SELECT"},
+                        Prefs.QCOMBOS, prefs::quickCombo, v -> { prefs.quickCombo(v); warnComboClash(); });
+                link(R.string.pn_pad_open, new Intent(this, ControllersActivity.class));
+                break;
+            case 4:
                 note(getString(R.string.pn_setup_perm_note));
                 Permissions.rows(this, (t, state, grant) -> row(getString(t), state::get, v -> grant.run()));
                 break;
-            case 3:
+            case 5:
                 note(getString(R.string.pn_setup_pc_note));
                 row(getString(R.string.pn_setup_pc_find), null, v -> { prefs.setupOpenStream(true); finishSetup(); });
                 row(getString(R.string.pn_setup_pc_manual), null, v -> AddPcSheet.show(this, null, d -> android.widget.Toast.makeText(this, R.string.pn_addpc_added, android.widget.Toast.LENGTH_SHORT).show()));
                 link(R.string.pn_setup_pc_get, new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/kgy9948/PlayNow/releases")));
                 toggle(R.string.pn_now_toggle, prefs::nowControl, prefs::nowControl);
+                break;
+            case 6:
+                // Labs: unstable features, all off; the ones that change Android settings stay in Settings › Labs with their warning
+                note(getString(R.string.pn_labs_warn));
+                toggle(R.string.pn_lab_wifill, () -> Labs.on(this, Labs.WIFILL), v -> Labs.set(this, Labs.WIFILL, v));
+                toggle(R.string.pn_lab_sustain, () -> Labs.on(this, Labs.SUSTAIN), v -> Labs.set(this, Labs.SUSTAIN, v));
+                toggle(R.string.pn_lab_bright, () -> Labs.on(this, Labs.BRIGHT), v -> Labs.set(this, Labs.BRIGHT, v));
+                note(getString(R.string.pn_setup_labs_more));
                 break;
             default:
                 note(getString(R.string.pn_setup_done_note));
@@ -96,8 +132,11 @@ public class SetupActivity extends SettingsBase {
         switch (s) {
             case 0: return R.string.pn_set_look;
             case 1: return R.string.pn_setup_home;
-            case 2: return R.string.pn_perm_title;
-            case 3: return R.string.pn_setup_pc;
+            case 2: return R.string.pn_setup_d2;
+            case 3: return R.string.pn_keys_title;
+            case 4: return R.string.pn_perm_title;
+            case 5: return R.string.pn_setup_pc;
+            case 6: return R.string.pn_labs;
             default: return R.string.pn_setup_ready;
         }
     }
