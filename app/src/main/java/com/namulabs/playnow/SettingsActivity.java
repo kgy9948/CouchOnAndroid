@@ -24,6 +24,15 @@ public class SettingsActivity extends SettingsBase {
 
     @Override protected int titleRes() { return R.string.pn_sec_settings; }
 
+    private final Runnable musicOff = HomeMusic::away;
+    /** Play the chosen home music for a few seconds here in settings */
+    private void musicPreview() {
+        if (!prefs.homeMusic()) return;
+        HomeMusic.home(this);
+        getWindow().getDecorView().removeCallbacks(musicOff);
+        getWindow().getDecorView().postDelayed(musicOff, 6000);
+    }
+
     @Override protected void build() {
         catalog = new Catalog(this);
 
@@ -45,6 +54,14 @@ public class SettingsActivity extends SettingsBase {
         toggle(R.string.pn_set_sfx, prefs::sfx, v -> { prefs.sfx(v); com.namulabs.playnow.ui.Sfx.init(this); });
         choice(R.string.pn_set_sfx_volume, new String[]{"20%", "40%", "60%", "80%", "100%"}, new String[]{"20", "40", "60", "80", "100"},
                 () -> String.valueOf(Math.round(prefs.sfxVolume() / 20f) * 20), v -> { prefs.sfxVolume(Integer.parseInt(v)); com.namulabs.playnow.ui.Sfx.init(this); com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.SELECT); });
+        // Home music: quiet music while the Play mode home is in front
+        toggle(R.string.pn_music, prefs::homeMusic, v -> { prefs.homeMusic(v); if (!v) HomeMusic.stop(); });
+        String[] trL = new String[HomeMusic.TRACKS.length];
+        for (int i = 0; i < trL.length; i++) trL[i] = HomeMusic.label(this, HomeMusic.TRACKS[i]);
+        choice(R.string.pn_music_track, trL, HomeMusic.TRACKS, prefs::homeMusicTrack, v -> { prefs.homeMusicTrack(v); musicPreview(); });
+        choice(R.string.pn_music_volume, new String[]{"20%", "35%", "50%", "70%", "100%"}, new String[]{"20", "35", "50", "70", "100"},
+                () -> String.valueOf(prefs.homeMusicVolume()), v -> { prefs.homeMusicVolume(Integer.parseInt(v)); musicPreview(); });
+        note(getString(R.string.pn_music_note));
         toggle(R.string.pn_set_fill_screen, prefs::fillScreen, v -> { prefs.fillScreen(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
         toggle(R.string.pn_set_hide_status, prefs::hideStatusBar, v -> { prefs.hideStatusBar(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });
         toggle(R.string.pn_set_hide_nav, prefs::hideNavBar, v -> { prefs.hideNavBar(v); com.namulabs.playnow.ui.Bars.apply(getWindow(), prefs); });

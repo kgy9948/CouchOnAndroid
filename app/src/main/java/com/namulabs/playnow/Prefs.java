@@ -60,6 +60,13 @@ public final class Prefs {
 
     /** UI sounds on / off and their volume (0-100). */
     public boolean sfx() { return sp.getBoolean("sfx", true); }
+    // Home music (Settings › Look): on/off, track, volume %
+    public boolean homeMusic() { return sp.getBoolean("home_music", true); }
+    public void homeMusic(boolean v) { sp.edit().putBoolean("home_music", v).apply(); }
+    public String homeMusicTrack() { return sp.getString("home_music_track", "glass"); }
+    public void homeMusicTrack(String v) { sp.edit().putString("home_music_track", v).apply(); }
+    public int homeMusicVolume() { return sp.getInt("home_music_vol", 35); }
+    public void homeMusicVolume(int v) { sp.edit().putInt("home_music_vol", v).apply(); }
     public void sfx(boolean v) { sp.edit().putBoolean("sfx", v).apply(); }
     public int sfxVolume() { return sp.getInt("sfx_volume", 70); }
     public void sfxVolume(int v) { sp.edit().putInt("sfx_volume", v).apply(); }

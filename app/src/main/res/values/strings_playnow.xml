@@ -769,4 +769,11 @@
     <string name="pn_combo_dup_title">⚠ Shortcuts overlap</string>
     <string name="pn_combo_dup_same">The quick menu shortcut is the same as the Play ↔ Droid shortcut (duplicate input). Pressing it switches the mode and then opens the quick menu too.</string>
     <string name="pn_combo_dup_part">The quick menu and Play ↔ Droid shortcuts share buttons (duplicate input). Depending on the order you press them, only one or both may happen.</string>
+    <string name="pn_music">Home music</string>
+    <string name="pn_music_track">Music</string>
+    <string name="pn_music_volume">Music volume</string>
+    <string name="pn_music_glass">Glass gardens (calm loop)</string>
+    <string name="pn_music_pads">Soft pads</string>
+    <string name="pn_music_piano">Calm piano</string>
+    <string name="pn_music_note">Quiet music plays while the Play mode home is showing. It fades out when an app, a stream or settings open, and does not start while another app is playing music. Follows the media volume.</string>
 </resources>

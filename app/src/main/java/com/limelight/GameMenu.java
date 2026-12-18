@@ -349,6 +349,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 t0 = wi.getDisplayCutout().getSafeInsetTop(); r0 = wi.getDisplayCutout().getSafeInsetRight(); b0 = wi.getDisplayCutout().getSafeInsetBottom();
             }
             col.setPadding(padL, padT + t0, padR + r0, padB + b0);
+            // measure the rows again with the new padding: they were laid out for the old width and the
+            // right part (cutout / navigation bar side) was cut off
+            col.post(col::requestLayout);
             return wi;
         });
 
@@ -393,7 +396,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
         for (Object[] q : quick) {
             android.view.View b = tile(pal, getString((Integer) q[0]), (Runnable) q[1]);
             android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams();
-            lp.width = cw; lp.height = android.widget.GridLayout.LayoutParams.WRAP_CONTENT;   // grows with long labels
+            lp.width = 0; lp.height = android.widget.GridLayout.LayoutParams.WRAP_CONTENT;   // grows with long labels
+            lp.columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f);   // 3 equal columns of the width really there
             ((android.widget.TextView) b).setMinHeight(px.applyAsInt(64));
             ((android.widget.TextView) b).setEllipsize(android.text.TextUtils.TruncateAt.END);
             lp.setMargins(0, 0, px.applyAsInt(8), px.applyAsInt(8));

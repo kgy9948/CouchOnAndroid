@@ -273,6 +273,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         quickMenu.hide();
         com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.LAUNCH);
         prefs.launcherMode(mode);
+        HomeMusic.home(this);   // Play mode plays the home music, Droid mode does not
         boolean anim = com.namulabs.playnow.ui.Motion.on();
         Runnable swap = () -> {
             buildSkin();
@@ -344,6 +345,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         if (away) secondAside = false;   // back from another app: the second-screen home comes back too
         refreshDisplays();
         away = false;
+        HomeMusic.home(this);
     }
 
     @Override public void onWindowFocusChanged(boolean has) {
@@ -351,7 +353,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         if (has) immersive();
         // Back from an app without a pause / resume (with a second screen both screens stay active):
         // the launch animation would otherwise stay over the home.
-        if (has && resumed) com.namulabs.playnow.ui.Motion.returnHome(this, content);
+        if (has && resumed) { com.namulabs.playnow.ui.Motion.returnHome(this, content); HomeMusic.home(this); }
     }
 
     @Override public void onTopResumedActivityChanged(boolean top) {
@@ -360,6 +362,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }
 
     @Override protected void onPause() {
+        HomeMusic.away();
         main.removeCallbacks(saverTick);
         if (saver != null) saver.wake();
         getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
