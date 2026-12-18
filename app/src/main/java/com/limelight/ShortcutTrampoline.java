@@ -144,7 +144,25 @@ public class ShortcutTrampoline extends AppCompatActivity {
                                         if (details.state == ComputerDetails.State.ONLINE && details.pairState == PairingManager.PairState.PAIRED) {
                                             
                                             // Launch game if provided app ID, otherwise launch app view
-                                            if (app != null) {
+                                            if (app != null && NvApp.isTerminate(app)) {
+                                                // PlayNow: an old "Terminate" shortcut / .art file — ask first, then end the running game
+                                                com.limelight.nvstream.http.NvHTTP http = null;
+                                                try {
+                                                    http = new com.limelight.nvstream.http.NvHTTP(ServerHelper.getCurrentAddressFromComputer(details), details.httpsPort,
+                                                            managerBinder.getUniqueId(), details.serverCert, com.limelight.binding.PlatformBinding.getCryptoProvider(ShortcutTrampoline.this));
+                                                } catch (Exception e) { LimeLog.warning("Terminate shortcut: " + e); }
+                                                final com.limelight.nvstream.http.NvHTTP conn = http;
+                                                if (conn == null || details.runningGameId == 0) {
+                                                    finish();
+                                                } else {
+                                                    UiHelper.displayConfirmationDialog(ShortcutTrampoline.this,
+                                                            getString(R.string.pn_quit_confirm_any, details.name),
+                                                            getString(R.string.pn_sm_quit_confirm_msg),
+                                                            getString(R.string.pn_quit_confirm_ok), getString(android.R.string.cancel),
+                                                            () -> ServerHelper.doQuit(ShortcutTrampoline.this, conn, details.name, ShortcutTrampoline.this::finish, ShortcutTrampoline.this::finish),
+                                                            ShortcutTrampoline.this::finish);
+                                                }
+                                            } else if (app != null) {
                                                 if (details.runningGameId == 0 || details.runningGameId == app.getAppId() || Objects.equals(details.runningGameUUID, app.getAppUUID())) {
                                                     intentStack.add(ServerHelper.createStartIntent(ShortcutTrampoline.this, app, details, managerBinder, prefConfig.useVirtualDisplay));
 

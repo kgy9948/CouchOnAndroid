@@ -143,6 +143,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         prefs = new Prefs(this);
         Labs.recover(this);   // a stream that crashed may have left system values changed by Labs
         applyLockScreen();
+        if (state == null) new com.limelight.utils.ShortcutHelper(this).retireTerminateShortcuts();
         builtScale = prefs.uiScale();
         if (state == null && !"last".equals(prefs.bootMode())) prefs.launcherMode(prefs.bootMode());
         com.namulabs.playnow.ui.Motion.init(this, prefs.motion());
@@ -1086,13 +1087,21 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
 
     private static void add(List<String> l, List<Runnable> a, String s, Runnable r) { l.add(s); a.add(r); }
 
+    /** End the game running on the PC (what the host's "Terminate" app did), after asking. */
     private void quit(ComputerDetails pc) {
-        ComputerManagerService.ComputerManagerBinder b = catalog.stream.binder();
-        if (b == null) return;
-        NvApp running = null;
-        for (NvApp a : catalog.stream.apps(pc.uuid)) if (a.getAppId() == pc.runningGameId) running = a;
-        if (running == null) running = new NvApp("", "", pc.runningGameId, false);
-        ServerHelper.doQuit(this, pc, running, b, () -> catalog.stream.refresh(pc.uuid));
+        if (catalog.stream.binder() == null) return;
+        NvApp found = null;
+        for (NvApp a : catalog.stream.apps(pc.uuid)) if (a.getAppId() == pc.runningGameId) found = a;
+        final NvApp running = found != null ? found : new NvApp("", "", pc.runningGameId, false);
+        String title = running.getAppName() == null || running.getAppName().isEmpty()
+                ? getString(R.string.pn_quit_confirm_any, pc.name) : getString(R.string.pn_quit_confirm, running.getAppName(), pc.name);
+        builder().setTitle(title).setMessage(R.string.pn_sm_quit_confirm_msg)
+                .setPositiveButton(R.string.pn_quit_confirm_ok, (x, y) -> {
+                    ComputerManagerService.ComputerManagerBinder b = catalog.stream.binder();
+                    if (b != null) ServerHelper.doQuit(this, pc, running, b, () -> catalog.stream.refresh(pc.uuid));
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void toggleFavorite(Tile t) {

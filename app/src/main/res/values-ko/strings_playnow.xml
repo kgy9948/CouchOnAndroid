@@ -30,7 +30,11 @@
     <string name="pn_pair_wrong_pin">PIN 이 틀렸습니다</string>
     <string name="pn_wake">PC 깨우기</string>
     <string name="pn_wake_sent">%1$s 에 깨우기 신호를 보냈습니다</string>
-    <string name="pn_quit_app">실행 중인 앱 닫기</string>
+    <string name="pn_quit_app">실행 중인 게임 종료 (Terminate)…</string>
+    <string name="pn_quit_confirm">%2$s 에서 %1$s 을(를) 종료할까요?</string>
+    <string name="pn_quit_confirm_any">%1$s 에서 실행 중인 앱을 종료할까요?</string>
+    <string name="pn_quit_confirm_ok">종료</string>
+    <string name="pn_terminate_retired">옮겨짐: PlayNow 에서 PC · 게임을 길게 눌러 ‘실행 중인 게임 종료’를 쓰세요</string>
     <string name="pn_unpair">페어링 해제</string>
     <string name="pn_remove_pc">PC 삭제</string>
     <string name="pn_refresh">새로 고침</string>
@@ -732,7 +736,7 @@
     <string name="pn_ls_open_boot">폰을 켜면 PlayNow 열기</string>
     <string name="pn_ls_open_boot_note">처음 잠금을 푼 뒤 PlayNow 가 저절로 열립니다. 안드로이드는 \'다른 앱 위에 표시\' 권한이 있는 앱만 스스로 열리게 하므로, 켤 때 그 권한을 요청합니다. 다시 켠 직후 첫 잠금 해제 전에는 안드로이드가 일반 앱을 실행하지 않습니다.</string>
     <string name="pn_ls_show_lock">잠금 화면에서도 PlayNow 보이기</string>
-    <string name="pn_ls_show_lock_note">화면을 켜면 잠금을 풀지 않아도 PlayNow 홈이 보입니다. 다른 앱 · 설정을 열 때는 잠금 해제를 먼저 묻습니다.</string>
+    <string name="pn_ls_show_lock_note">기본은 꺼짐: 화면을 켜면 잠금 화면이 먼저 나오고, 잠금을 풀면 PlayNow 로 돌아옵니다. 켜면 잠금을 풀지 않아도 PlayNow 홈이 보입니다 (다른 앱 · 설정을 열 때는 잠금 해제를 먼저 묻습니다).</string>
     <string name="pn_keys_title">단축키</string>
     <string name="pn_keys_note">버튼마다 하는 일을 보여 줍니다. 바꿀 수 있는 것은 눌러서 바꾸세요. 여기서 바꾼 값은 런처 설정 · 스트리밍 설정의 같은 항목과 같습니다.</string>
     <string name="pn_keys_select">SELECT 버튼 (홈)</string>

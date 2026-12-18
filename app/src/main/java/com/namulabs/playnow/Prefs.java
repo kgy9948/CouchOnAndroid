@@ -158,9 +158,11 @@ public final class Prefs {
     /** Open PlayNow by itself after the phone starts (after the first unlock) */
     public boolean openOnBoot() { return sp.getBoolean("open_on_boot", true); }
     public void openOnBoot(boolean v) { sp.edit().putBoolean("open_on_boot", v).apply(); }
-    /** Keep the PlayNow home visible over the lock screen (other apps still ask to unlock) */
-    public boolean showOnLock() { return sp.getBoolean("show_on_lock", true); }
-    public void showOnLock(boolean v) { sp.edit().putBoolean("show_on_lock", v).apply(); }
+    /** Keep the PlayNow home visible over the lock screen (other apps still ask to unlock).
+     *  Off by default since 0.7.2: as the home app it otherwise covered the lock screen after every screen-on.
+     *  New key so the old default-on value ("show_on_lock") is not carried over. */
+    public boolean showOnLock() { return sp.getBoolean("show_on_lock_v2", false); }
+    public void showOnLock(boolean v) { sp.edit().putBoolean("show_on_lock_v2", v).remove("show_on_lock").apply(); }
     public void bootMode(String v) { sp.edit().putString("boot_mode", v).apply(); }
     /** auto (follow the phone's rotation lock) / portrait / landscape / free (any way) / locked (stay as it is) */
     public String orient(String mode) { return sp.getString("orient_" + mode, DROID.equals(mode) ? "auto" : "landscape"); }

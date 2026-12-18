@@ -31,7 +31,11 @@
     <string name="pn_pair_wrong_pin">Wrong PIN</string>
     <string name="pn_wake">Wake PC</string>
     <string name="pn_wake_sent">Wake-up sent to %1$s</string>
-    <string name="pn_quit_app">Close the running app</string>
+    <string name="pn_quit_app">End the running game (Terminate)…</string>
+    <string name="pn_quit_confirm">Close %1$s on %2$s?</string>
+    <string name="pn_quit_confirm_any">Close the running app on %1$s?</string>
+    <string name="pn_quit_confirm_ok">End it</string>
+    <string name="pn_terminate_retired">Moved: use End the running game in PlayNow (long-press the PC or game)</string>
     <string name="pn_unpair">Unpair</string>
     <string name="pn_remove_pc">Remove PC</string>
     <string name="pn_refresh">Refresh</string>
@@ -738,7 +742,7 @@
     <string name="pn_ls_open_boot">Open PlayNow when the phone starts</string>
     <string name="pn_ls_open_boot_note">PlayNow opens by itself after the first unlock. Android only lets apps with the \'Display over other apps\' permission open themselves, so turning this on asks for it. Right after a restart, Android runs no ordinary app until the first unlock.</string>
     <string name="pn_ls_show_lock">Show PlayNow on the lock screen</string>
-    <string name="pn_ls_show_lock_note">Turning the screen on shows the PlayNow home without unlocking. Opening another app or settings asks you to unlock first.</string>
+    <string name="pn_ls_show_lock_note">Off by default: turning the screen on shows the lock screen first and PlayNow comes back after you unlock. When on, the PlayNow home shows without unlocking (opening another app or settings asks to unlock first).</string>
     <string name="pn_keys_title">Shortcuts</string>
     <string name="pn_keys_note">What each button does. Tap the changeable ones to change them. These are the same settings as in Launcher settings and Streaming settings.</string>
     <string name="pn_keys_select">SELECT button (home)</string>

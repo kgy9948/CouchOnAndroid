@@ -4,6 +4,12 @@ import com.limelight.LimeLog;
 
 public class NvApp {
     public static final String REMOTE_INPUT_UUID = "8CB5C136-DA67-4F99-B4A1-F9CD35005CF4";
+    /** Apollo / PlayNow Host pseudo-app "Terminate" (listed while something runs): PlayNow hides it and offers "End the running game" in its menus instead. */
+    public static final String TERMINATE_UUID = "E16CBE1B-295D-4632-9A76-EC4180C857D3";
+
+    public static boolean isTerminate(NvApp a) {
+        return a != null && TERMINATE_UUID.equalsIgnoreCase(a.getAppUUID());
+    }
     private String appName = "";
     private String appUUID = "";
     private int appId;

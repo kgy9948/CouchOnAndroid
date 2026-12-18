@@ -107,7 +107,12 @@ public final class StreamSource {
             catch (Exception ignored) {}
         }
         if (raw != null) {
-            try { apps.put(d.uuid, NvHTTP.getAppListByReader(new StringReader(raw))); } catch (Exception ignored) {}
+            try {
+                List<NvApp> l = NvHTTP.getAppListByReader(new StringReader(raw));
+                for (java.util.Iterator<NvApp> it = l.iterator(); it.hasNext(); )   // the host's "Terminate" pseudo-app: ending a game is in the menus instead
+                    if (NvApp.isTerminate(it.next())) it.remove();
+                apps.put(d.uuid, l);
+            } catch (Exception ignored) {}
         }
         boolean paired = d.pairState == PairingManager.PairState.PAIRED;
         if (polling && binder != null && paired && d.state == ComputerDetails.State.ONLINE && !pollers.containsKey(d.uuid)) {

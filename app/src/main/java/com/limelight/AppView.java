@@ -301,6 +301,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
         inForeground = true;
 
         shortcutHelper = new ShortcutHelper(this);
+        shortcutHelper.retireTerminateShortcuts();
 
         UiHelper.setLocale(this);
 
@@ -668,6 +669,8 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
 
                 // First handle app updates and additions
                 for (NvApp app : appList) {
+                    // PlayNow: the host's "Terminate" pseudo-app is not a tile; use Quit session in the long-press menu
+                    if (NvApp.isTerminate(app)) continue;
                     boolean foundExistingApp = false;
 
                     // Try to update an existing app in the list first

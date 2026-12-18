@@ -103,6 +103,7 @@ public class ShortcutHelper {
     }
 
     public void reportGameLaunched(ComputerDetails computer, NvApp app) {
+        if (NvApp.isTerminate(app)) return;
         tvChannelHelper.createTvChannel(computer);
         tvChannelHelper.addGameToChannel(computer, app);
     }
@@ -162,6 +163,7 @@ public class ShortcutHelper {
 
     @TargetApi(Build.VERSION_CODES.O)
     public boolean createPinnedGameShortcut(ComputerDetails computer, NvApp app, Bitmap iconBits) {
+        if (NvApp.isTerminate(app)) return false;   // PlayNow: ending a game lives in the menus, not in a shortcut
         if (sm.isRequestPinShortcutSupported()) {
             Icon appIcon;
 
@@ -180,6 +182,27 @@ public class ShortcutHelper {
             return sm.requestPinShortcut(sInfo, null);
         } else {
             return false;
+        }
+    }
+
+    /**
+     * PlayNow: shortcuts to the host's "Terminate" pseudo-app (made by older versions) stop working;
+     * ending a game is "End the running game" in the PC / game long-press menu and "End remote session" in the stream menu.
+     */
+    public void retireTerminateShortcuts() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1 || sm == null) return;
+        try {
+            LinkedList<String> ids = new LinkedList<>();
+            for (ShortcutInfo info : getAllShortcuts()) {
+                Intent i = info.getIntent();
+                if (i != null && NvApp.TERMINATE_UUID.equalsIgnoreCase(i.getStringExtra(com.limelight.Game.EXTRA_APP_UUID)) && !ids.contains(info.getId()))
+                    ids.add(info.getId());
+            }
+            if (ids.isEmpty()) return;
+            sm.removeDynamicShortcuts(ids);
+            sm.disableShortcuts(ids, context.getString(R.string.pn_terminate_retired));
+        } catch (Exception e) {
+            LimeLog.warning("Retiring Terminate shortcuts failed: " + e);
         }
     }
 
