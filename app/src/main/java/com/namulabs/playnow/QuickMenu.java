@@ -38,7 +38,8 @@ public final class QuickMenu {
     private final Activity act;
     private final Palette pal;
     private final Listener l;
-    private final float dp;
+    private float dp;
+    private android.content.Context ui;   // views are made for the screen they show on (phone or TV)
     private FrameLayout overlay;
     private ViewGroup panel;
     private ViewGroup container;
@@ -48,9 +49,13 @@ public final class QuickMenu {
         this.pal = pal;
         this.l = l;
         this.dp = act.getResources().getDisplayMetrics().density;
+        this.ui = act;
     }
 
     public boolean showing() { return overlay != null; }
+
+    /** The focused view in the menu's window (the phone's or the TV's) */
+    private View focused() { return container != null ? container.findFocus() : act.getCurrentFocus(); }
 
     public void hide() {
         com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.BACK);
@@ -62,17 +67,19 @@ public final class QuickMenu {
 
     /** @param last the last launched tile (may be null) */
     public void show(ViewGroup container, String mode, Tile last, int battery, boolean tvRemote) {
+        ui = container.getContext();
+        dp = ui.getResources().getDisplayMetrics().density;
         com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.SELECT);
         if (overlay != null) container.removeView(overlay);
         this.container = container;
-        overlay = new FrameLayout(act);
+        overlay = new FrameLayout(ui);
         overlay.setBackgroundColor(0xA0000000);
         overlay.setClickable(true);
         overlay.setFocusable(false);   // clickable views are focusable by default: keep focus on the menu items
         overlay.setOnClickListener(v -> hide());
 
         boolean vita = Prefs.HOME_VITA.equals(mode);
-        LinearLayout panel = new LinearLayout(act);
+        LinearLayout panel = new LinearLayout(ui);
         this.panel = panel;
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setClickable(true);
@@ -90,7 +97,7 @@ public final class QuickMenu {
 
         // Now playing card
         if (last != null) {
-            LinearLayout now = new LinearLayout(act);
+            LinearLayout now = new LinearLayout(ui);
             now.setGravity(Gravity.CENTER_VERTICAL);
             now.setPadding(0, px(12), 0, px(12));
             TileView.Style st = new TileView.Style();
@@ -115,7 +122,7 @@ public final class QuickMenu {
         panel.addView(button(act.getString(R.string.pn_exit_title), 'X', false, v -> { hide(); ExitHome.show(act); }));
 
         // Quick controls
-        LinearLayout quick = new LinearLayout(act);
+        LinearLayout quick = new LinearLayout(ui);
         quick.setPadding(0, px(8), 0, px(4));
         quick.addView(round('W', R.string.pn_qm_wifi, v -> openWifi()));
         quick.addView(round('B', R.string.pn_qm_bt, v -> start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))));
@@ -143,11 +150,11 @@ public final class QuickMenu {
         hint.setPadding(px(4), px(12), 0, 0);
         panel.addView(hint);
 
-        ScrollView sv = new ScrollView(act);
+        ScrollView sv = new ScrollView(ui);
         sv.addView(panel);
         FrameLayout.LayoutParams lp;
         if (vita) {
-            lp = new FrameLayout.LayoutParams(Math.min(px(560), Math.round(act.getResources().getDisplayMetrics().widthPixels * 0.86f)), ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp = new FrameLayout.LayoutParams(Math.min(px(560), Math.round(ui.getResources().getDisplayMetrics().widthPixels * 0.86f)), ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.gravity = Gravity.CENTER;
             com.namulabs.playnow.ui.Motion.panelIn(sv, false, 0);
         } else {
@@ -184,13 +191,13 @@ public final class QuickMenu {
         boolean ok = c == KeyEvent.KEYCODE_BUTTON_A || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER;
         // X / Y on a recent app closes it
         if ((c == KeyEvent.KEYCODE_BUTTON_X || c == KeyEvent.KEYCODE_BUTTON_Y || c == KeyEvent.KEYCODE_DEL || c == KeyEvent.KEYCODE_FORWARD_DEL)
-                && act.getCurrentFocus() != null && act.getCurrentFocus().getTag() instanceof RecentTag) {
-            if (ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) closeRecent(act.getCurrentFocus());
+                && focused() != null && focused().getTag() instanceof RecentTag) {
+            if (ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) closeRecent(focused());
             return true;
         }
         if (c == KeyEvent.KEYCODE_BUTTON_X || c == KeyEvent.KEYCODE_BUTTON_Y) return true;   // nothing else uses them here
         if (dir == 0 && !ok) return false;
-        View cur = act.getCurrentFocus();
+        View cur = focused();
         boolean inside = cur != null && isInside(cur);
         if (!inside) {
             if (ev.getAction() == KeyEvent.ACTION_DOWN) {
@@ -219,10 +226,10 @@ public final class QuickMenu {
 
     private void recentRow(LinearLayout panel) {
         java.util.List<String> pkgs = Recents.list(act, 10);
-        LinearLayout block = new LinearLayout(act);
+        LinearLayout block = new LinearLayout(ui);
         block.setOrientation(LinearLayout.VERTICAL);
         recentBlock = block;
-        LinearLayout head = new LinearLayout(act);
+        LinearLayout head = new LinearLayout(ui);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView h = label(R.string.pn_qm_recent);
         head.addView(h, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -241,10 +248,10 @@ public final class QuickMenu {
             if (f != null) f.requestFocus();
         });
         block.addView(head);
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(act);
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(ui);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setFocusable(false);
-        LinearLayout row = new LinearLayout(act);
+        LinearLayout row = new LinearLayout(ui);
         recentList = row;
         row.setPadding(0, px(6), 0, px(2));
         for (String p : pkgs) row.addView(recentItem(p));
@@ -277,14 +284,14 @@ public final class QuickMenu {
     }
 
     private View recentItem(String pkg) {
-        LinearLayout it = new LinearLayout(act);
+        LinearLayout it = new LinearLayout(ui);
         it.setOrientation(LinearLayout.VERTICAL);
         it.setGravity(Gravity.CENTER_HORIZONTAL);
         it.setPadding(px(6), px(6), px(6), px(6));
         it.setFocusable(true);
         it.setClickable(true);
         it.setTag(new RecentTag(pkg));
-        ImageView ic = new ImageView(act);
+        ImageView ic = new ImageView(ui);
         ic.setImageDrawable(Recents.icon(act, pkg));
         it.addView(ic, new LinearLayout.LayoutParams(px(46), px(46)));
         TextView t = text(11, pal.text);
@@ -332,12 +339,12 @@ public final class QuickMenu {
     }
 
     private View button(String s, char glyph, boolean primary, View.OnClickListener click) {
-        LinearLayout b = new LinearLayout(act);
+        LinearLayout b = new LinearLayout(ui);
         b.setGravity(Gravity.CENTER_VERTICAL);
         b.setPadding(px(14), px(12), px(14), px(12));
         b.setFocusable(true);
         b.setClickable(true);
-        ImageView ic = new ImageView(act);
+        ImageView ic = new ImageView(ui);
         ic.setImageDrawable(Glyphs.icon(glyph, primary ? 0xFFFFFFFF : pal.text));
         b.addView(ic, new LinearLayout.LayoutParams(px(22), px(22)));
         TextView t = text(16, primary ? 0xFFFFFFFF : pal.text);
@@ -357,7 +364,7 @@ public final class QuickMenu {
     }
 
     private View round(char glyph, int label, View.OnClickListener click) {
-        ImageView b = new ImageView(act);
+        ImageView b = new ImageView(ui);
         int p = px(12);
         b.setPadding(p, p, p, p);
         b.setImageDrawable(Glyphs.icon(glyph, pal.text));
@@ -450,7 +457,7 @@ public final class QuickMenu {
     }
 
     private TextView text(float sp, int color) {
-        TextView t = new TextView(act);
+        TextView t = new TextView(ui);
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setSingleLine(true);

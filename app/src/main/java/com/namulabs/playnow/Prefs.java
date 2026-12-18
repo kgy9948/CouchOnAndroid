@@ -187,6 +187,37 @@ public final class Prefs {
             default: return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_THUMBL, android.view.KeyEvent.KEYCODE_BUTTON_THUMBR};
         }
     }
+    /** Keys of the quick (side) menu shortcut */
+    public static int[] quickComboKeys(String c) {
+        switch (c) {
+            case "select": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_SELECT};
+            case "l3": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_THUMBL};
+            case "r3": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_THUMBR};
+            case "selstart": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_SELECT, android.view.KeyEvent.KEYCODE_BUTTON_START};
+            case "lbrb": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1};
+            case "lbrbsel": return new int[]{android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1, android.view.KeyEvent.KEYCODE_BUTTON_SELECT};
+            default: return new int[0];
+        }
+    }
+    public static final String[] QCOMBOS = {"off", "select", "l3", "r3", "selstart", "lbrb", "lbrbsel"};
+    public static final String[] QCOMBO_LABELS = {null, "SELECT", "L3", "R3", "SELECT + START", "LB + RB", "LB + RB + SELECT"};
+
+    private static boolean subset(int[] a, int[] b) {
+        for (int x : a) { boolean f = false; for (int y : b) if (x == y) f = true; if (!f) return false; }
+        return true;
+    }
+    /** Same keys for both shortcuts (pressing them does both) */
+    public static boolean sameKeys(int[] a, int[] b) { return a.length > 0 && a.length == b.length && subset(a, b); }
+
+    /** Warning when the quick menu and Play ↔ Droid shortcuts overlap (null = no overlap) */
+    public String comboClash(Context c) {
+        int[] m = comboKeys(modeCombo()), q = quickComboKeys(quickCombo());
+        if (m.length == 0 || q.length == 0) return null;
+        if (sameKeys(m, q)) return c.getString(com.limelight.R.string.pn_combo_dup_same);
+        if (subset(q, m) || subset(m, q)) return c.getString(com.limelight.R.string.pn_combo_dup_part);
+        return null;
+    }
+
     public static String comboLabel(String c) {
         switch (c) {
             case "selstart": return "SELECT+START";

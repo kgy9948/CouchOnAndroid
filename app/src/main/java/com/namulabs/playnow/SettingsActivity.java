@@ -143,9 +143,9 @@ public class SettingsActivity extends SettingsBase {
         String[] actV = {"settings", "quick", "mode", "fav", "details", "off"};
         note(getString(R.string.pn_keys_note));
         choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
-                Prefs.COMBOS, prefs::modeCombo, prefs::modeCombo);
-        choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB"},
-                new String[]{"off", "select", "l3", "r3", "selstart", "lbrb"}, prefs::quickCombo, prefs::quickCombo);
+                Prefs.COMBOS, prefs::modeCombo, v -> { prefs.modeCombo(v); warnComboClash(); });
+        choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB", "LB + RB + SELECT"},
+                Prefs.QCOMBOS, prefs::quickCombo, v -> { prefs.quickCombo(v); warnComboClash(); });
         android.content.SharedPreferences dsp = android.preference.PreferenceManager.getDefaultSharedPreferences(this);
         choice(R.string.pn_ss_menu_combo, new String[]{"LB + RB + START", "SELECT + START", "LB + RB + SELECT", "L3 + R3", "SELECT + R3", getString(R.string.pn_ls_combo_off)},
                 new String[]{"lbrbstart", "selstart", "lbrbselect", "l3r3", "selr3", "off"},

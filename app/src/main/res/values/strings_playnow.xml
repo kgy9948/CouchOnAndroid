@@ -766,4 +766,7 @@
     <string name="pn_saver_never">Never</string>
     <string name="pn_saver_off_note">Once the saver has been showing this long, the screen may turn off following this device\'s screen timeout. The saver\'s content moves slowly to prevent burn-in.</string>
     <string name="pn_saver_preview">Preview</string>
+    <string name="pn_combo_dup_title">⚠ Shortcuts overlap</string>
+    <string name="pn_combo_dup_same">The quick menu shortcut is the same as the Play ↔ Droid shortcut (duplicate input). Pressing it switches the mode and then opens the quick menu too.</string>
+    <string name="pn_combo_dup_part">The quick menu and Play ↔ Droid shortcuts share buttons (duplicate input). Depending on the order you press them, only one or both may happen.</string>
 </resources>

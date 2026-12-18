@@ -58,10 +58,10 @@ public class LauncherSettingsActivity extends SettingsBase {
         choice(R.string.pn_ls_orient_droid, orientL, orientV, () -> prefs.orient(Prefs.DROID), v -> { prefs.orient(Prefs.DROID, v); askForced(v); });
         note(getString(R.string.pn_ls_o_note));
         choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
-                Prefs.COMBOS, prefs::modeCombo, prefs::modeCombo);
+                Prefs.COMBOS, prefs::modeCombo, v -> { prefs.modeCombo(v); warnComboClash(); });
         note(prefs.withCombo(getString(R.string.pn_ls_switch_note)));
-        choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB"},
-                new String[]{"off", "select", "l3", "r3", "selstart", "lbrb"}, prefs::quickCombo, prefs::quickCombo);
+        choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB", "LB + RB + SELECT"},
+                Prefs.QCOMBOS, prefs::quickCombo, v -> { prefs.quickCombo(v); warnComboClash(); });
         note(getString(R.string.pn_ls_qcombo_note));
 
         header(R.string.pn_ls_droid);

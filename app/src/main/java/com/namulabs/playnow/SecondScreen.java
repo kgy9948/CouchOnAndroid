@@ -63,6 +63,9 @@ public final class SecondScreen extends Presentation {
     private final boolean dark;
     private Skin skin;
     private FrameLayout root;
+    private FrameLayout menuLayer;
+    /** Whole-screen layer for PlayNow's menus shown on this screen (TV mode) */
+    public ViewGroup overlayHost() { return menuLayer; }
     // companion views
     private TileView now;
     private TextView nowTitle, nowSub, clock;
@@ -85,6 +88,7 @@ public final class SecondScreen extends Presentation {
         Prefs p = host.prefs();
         Context ctx = scaled(getContext(), p.display2Scale());
         FrameLayout outer = new FrameLayout(getContext());
+        menuLayer = outer;
         outer.setBackgroundColor(0xFF000000);
         root = new FrameLayout(ctx);
         setCancelable(false);

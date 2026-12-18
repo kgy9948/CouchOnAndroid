@@ -120,6 +120,24 @@ public abstract class SettingsBase extends Activity {
     protected abstract int titleRes();
     protected abstract void build();
 
+    /** Warn when the quick menu shortcut overlaps the Play ↔ Droid shortcut (allowed, but both react). */
+    protected void warnComboClash() {
+        String w = prefs.comboClash(this);
+        if (w == null) return;
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(com.limelight.R.string.pn_combo_dup_title).setMessage(w).setPositiveButton(android.R.string.ok, null).show();
+    }
+
+    // PlayNow's settings screens open now; when the last closes the TV home comes back (TV mode)
+    private static int shown;
+    public static Runnable allGone;
+    @Override protected void onStart() { super.onStart(); shown++; }
+    @Override protected void onStop() {
+        super.onStop();
+        shown = Math.max(0, shown - 1);
+        if (shown == 0 && allGone != null) { Runnable r = allGone; allGone = null; new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(r, 150); }
+    }
+
     @Override protected void onResume() {
         super.onResume();
         Orient.ownResumed(this, prefs.orient(prefs.launcherMode()));   // same rotation as the home: no rotate back and forth

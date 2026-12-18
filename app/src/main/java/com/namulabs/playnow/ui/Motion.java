@@ -46,7 +46,7 @@ public final class Motion {
     private static boolean launching;
     private static long launchedAt;
     private static final int TAG_SWAP = 0x50_4e_00_01;
-    private static final int TAG_PRESS = 0x50_4e_00_02;
+    private static final int TAG_PRESS = 0x50_4e_00_04;
     private static final int TAG_OVERLAY = 0x50_4e_00_02;
 
     private Motion() {}

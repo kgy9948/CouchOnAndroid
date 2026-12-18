@@ -105,13 +105,19 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }   // PlayNow's own option menu, in the look of the home
 
     /** Show a short choice in the home's own look (not an Android dialog). */
-    void choose(String title, List<String> labels, PickMenu.OnPick p) { pick.show(root, title, labels, p); }
+    void choose(String title, List<String> labels, PickMenu.OnPick p) { pick.show(menuHost(), title, labels, p); }
+
+    /** Where PlayNow's menus show: on the TV / external screen when the home is there (TV mode), else here. */
+    ViewGroup menuHost() {
+        if (second != null && second.isTv() && second.overlayHost() != null) return second.overlayHost();
+        return root;
+    }
     void choose(String title, String[] labels, PickMenu.OnPick p) { choose(title, java.util.Arrays.asList(labels), p); }
     private PickMenu droidPick;
     /** Droid mode's menus: a round card in the middle, in Droid mode's colours */
     void chooseDroid(String title, String[] labels, PickMenu.OnPick p) {
         if (droidPick == null) droidPick = new PickMenu(this, Palette.of("droid", dark), "droid");
-        droidPick.show(root, title, java.util.Arrays.asList(labels), p);
+        droidPick.show(menuHost(), title, java.util.Arrays.asList(labels), p);
     }
     private boolean dark;
 
@@ -150,6 +156,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         root.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         buildSkin();
+        cfgSig = cfgSigOf(getResources().getConfiguration());
         immersive();
         if (state == null && prefs.bootAnim()) com.namulabs.playnow.ui.BootView.play(this, prefs.skin(), skin.palette(), false);
         if (!prefs.setupDone()) {   // after the boot animation
@@ -342,6 +349,14 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     @Override public void onWindowFocusChanged(boolean has) {
         super.onWindowFocusChanged(has);
         if (has) immersive();
+        // Back from an app without a pause / resume (with a second screen both screens stay active):
+        // the launch animation would otherwise stay over the home.
+        if (has && resumed) com.namulabs.playnow.ui.Motion.returnHome(this, content);
+    }
+
+    @Override public void onTopResumedActivityChanged(boolean top) {
+        super.onTopResumedActivityChanged(top);
+        if (top && resumed) com.namulabs.playnow.ui.Motion.returnHome(this, content);
     }
 
     @Override protected void onPause() {
@@ -433,7 +448,13 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             int[] combo = Prefs.comboKeys(prefs.modeCombo());
             boolean inCombo = false, all = combo.length > 0;
             for (int k : combo) { if (k == code) inCombo = true; if (!held.contains(k)) all = false; }
-            if (inCombo && all) { held.clear(); toggleMode(); return true; }
+            if (inCombo && all) {
+                held.clear();
+                toggleMode();
+                // the same buttons also chosen for the quick menu (warned in settings): do both
+                if (Prefs.sameKeys(combo, quickComboKeys(prefs.quickCombo()))) main.postDelayed(this::openQuickMenu, 300);
+                return true;
+            }
             // the side (quick) menu shortcut chosen in Launcher settings (Start still opens it too)
             int[] qc = quickComboKeys(prefs.quickCombo());
             boolean qIn = false, qAll = qc.length > 0;
@@ -519,7 +540,23 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         }
     }
 
-    @Override public void openSettings() { openingOwn = true; startActivity(new Intent(this, SettingsActivity.class)); }
+    @Override public void openSettings() {
+        openingOwn = true;
+        Intent i = new Intent(this, SettingsActivity.class);
+        // TV mode (output on the external screen): settings open there too, not on the phone
+        if (second != null && second.isTv() && android.os.Build.VERSION.SDK_INT >= 26) {
+            int tv = second.getDisplay().getDisplayId();
+            try {
+                android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+                o.setLaunchDisplayId(tv);
+                super.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), o.toBundle());
+                second.dismiss(); second = null; secondAside = true; asideFor = "settings";
+                SettingsBase.allGone = () -> { if ("settings".equals(asideFor)) secondBack(); };
+                return;
+            } catch (Exception ignored) { }
+        }
+        startActivity(i);
+    }
 
     @Override public void openQuickMenu() {
         int b = -1;
@@ -527,7 +564,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         if (bm != null) b = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
         String mode = prefs.homeMode();
         if (Prefs.HOME_OFF.equals(mode)) mode = Prefs.HOME_DECK;
-        quickMenu.show(root, mode, lastTile(), b, second != null && second.isTv());
+        quickMenu.show(menuHost(), mode, lastTile(), b, second != null && second.isTv());
     }
 
     @Override public void showSection(String id) {
@@ -734,6 +771,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                 second.dismiss();
                 second = null;
                 secondAside = true;
+                asideFor = "app";
             }
             return true;
         } catch (Exception e) {
@@ -1110,16 +1148,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }
 
     // ── Second display ──
-    private static int[] quickComboKeys(String c) {
-        switch (c) {
-            case "select": return new int[]{KeyEvent.KEYCODE_BUTTON_SELECT};
-            case "l3": return new int[]{KeyEvent.KEYCODE_BUTTON_THUMBL};
-            case "r3": return new int[]{KeyEvent.KEYCODE_BUTTON_THUMBR};
-            case "selstart": return new int[]{KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_START};
-            case "lbrb": return new int[]{KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1};
-            default: return new int[0];
-        }
-    }
+    private static int[] quickComboKeys(String c) { return Prefs.quickComboKeys(c); }
 
     private int lastOther = -1;
 
@@ -1132,11 +1161,13 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }
 
     private boolean secondAside;   // the second-screen home stepped aside for an app opened on that screen
+    private String asideFor = "";   // "app" or "settings"
 
     /** Back to the home (Home button, PlayNow in front again): show the second-screen home again. */
     private void secondBack() {
         if (!secondAside) return;
         secondAside = false;
+        asideFor = "";
         refreshDisplays();
     }
 
@@ -1277,9 +1308,22 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         second.forwardKey(new KeyEvent(KeyEvent.ACTION_UP, code));
     }
 
+    private String cfgSig;
+
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
+        // Rebuild only when the layout really changes (fold / unfold / rotate / size / density / dark mode).
+        // Keyboard, touch, navigation and controller changes also land here, often with a second screen
+        // attached; rebuilding the whole home for those made the screen blink.
+        String sig = cfgSigOf(c);
+        if (sig.equals(cfgSig)) return;
+        cfgSig = sig;
         checkLetterbox();
         buildSkin(); // fold / unfold / rotate: re-layout for the new size
+    }
+
+    private static String cfgSigOf(Configuration c) {
+        return c.screenWidthDp + "x" + c.screenHeightDp + "/" + c.smallestScreenWidthDp + "/" + c.densityDpi + "/" + c.orientation
+                + "/" + (c.uiMode & Configuration.UI_MODE_NIGHT_MASK) + "/" + c.fontScale + "/" + c.getLayoutDirection();
     }
 }

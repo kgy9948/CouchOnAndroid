@@ -78,8 +78,10 @@ public final class Orient {
                         .putInt("accel", Settings.System.getInt(cr, Settings.System.ACCELEROMETER_ROTATION, 1))
                         .putInt("user", Settings.System.getInt(cr, Settings.System.USER_ROTATION, 0)).apply();
             }
-            Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, 0);
-            Settings.System.putInt(cr, Settings.System.USER_ROTATION, rotation(a, v));
+            // write only when different: some devices re-apply the display setup on every write
+            if (Settings.System.getInt(cr, Settings.System.ACCELEROMETER_ROTATION, 1) != 0) Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, 0);
+            int r = rotation(a, v);
+            if (Settings.System.getInt(cr, Settings.System.USER_ROTATION, -1) != r) Settings.System.putInt(cr, Settings.System.USER_ROTATION, r);
         } catch (Exception e) {
             android.util.Log.w("PlayNow", "forced orientation: " + e);
         }
@@ -113,8 +115,8 @@ public final class Orient {
         if (Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(c)) return;
         try {
             ContentResolver cr = c.getContentResolver();
-            Settings.System.putInt(cr, Settings.System.USER_ROTATION, s.getInt("user", 0));
-            Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, s.getInt("accel", 1));
+            if (Settings.System.getInt(cr, Settings.System.USER_ROTATION, -1) != s.getInt("user", 0)) Settings.System.putInt(cr, Settings.System.USER_ROTATION, s.getInt("user", 0));
+            if (Settings.System.getInt(cr, Settings.System.ACCELEROMETER_ROTATION, -1) != s.getInt("accel", 1)) Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, s.getInt("accel", 1));
             s.edit().putBoolean("saved", false).apply();
         } catch (Exception ignored) {
         }

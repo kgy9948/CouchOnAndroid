@@ -38,7 +38,8 @@ public class PickMenu {
     private final Activity act;
     private final Palette pal;
     private final Kind kind;
-    private final float dp;
+    private float dp;
+    private android.content.Context ui;   // views are made for the screen they show on (phone or TV)
     private FrameLayout overlay;
     private ViewGroup container;
     private final List<TextView> items = new ArrayList<>();
@@ -49,6 +50,7 @@ public class PickMenu {
         this.act = act;
         this.pal = pal;
         this.dp = act.getResources().getDisplayMetrics().density;
+        this.ui = act;
         switch (skin == null ? "" : skin) {
             case Prefs.SKIN_PLAYNOW: kind = Kind.SHEET; break;
             case Prefs.SKIN_XMB: case Prefs.SKIN_CROSS: kind = Kind.COLUMN; break;
@@ -63,6 +65,8 @@ public class PickMenu {
     private int px(float v) { return Math.round(v * dp); }
 
     public void show(ViewGroup container, String title, List<String> labels, OnPick onPick) {
+        ui = container.getContext();
+        dp = ui.getResources().getDisplayMetrics().density;
         if (overlay != null) dismiss(false);
         Sfx.play(Sfx.SELECT);
         this.container = container;
@@ -70,16 +74,16 @@ public class PickMenu {
         items.clear();
         sel = 0;
 
-        overlay = new FrameLayout(act);
+        overlay = new FrameLayout(ui);
         overlay.setBackgroundColor(kind == Kind.COLUMN ? 0x66000000 : 0x99000000);
         overlay.setClickable(true);
         overlay.setOnClickListener(v -> close());
 
-        LinearLayout box = new LinearLayout(act);
+        LinearLayout box = new LinearLayout(ui);
         box.setOrientation(kind == Kind.ROW ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         box.setClickable(true);   // taps on the panel itself do not close it
 
-        TextView head = new TextView(act);
+        TextView head = new TextView(ui);
         head.setText(title == null ? "" : title);
         head.setTextColor(pal.text);
         head.setSingleLine(true);
@@ -87,13 +91,13 @@ public class PickMenu {
         if (pal.title != null) head.setTypeface(pal.title);
 
         ViewGroup list;
-        LinearLayout inner = new LinearLayout(act);
+        LinearLayout inner = new LinearLayout(ui);
         inner.setOrientation(kind == Kind.ROW ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        if (kind == Kind.ROW) { HorizontalScrollView h = new HorizontalScrollView(act); h.setHorizontalScrollBarEnabled(false); h.addView(inner); list = h; }
-        else { ScrollView s = new ScrollView(act); s.setVerticalScrollBarEnabled(false); s.addView(inner); list = s; }
+        if (kind == Kind.ROW) { HorizontalScrollView h = new HorizontalScrollView(ui); h.setHorizontalScrollBarEnabled(false); h.addView(inner); list = h; }
+        else { ScrollView s = new ScrollView(ui); s.setVerticalScrollBarEnabled(false); s.addView(inner); list = s; }
 
         for (int i = 0; i < labels.size(); i++) {
-            TextView t = new TextView(act);
+            TextView t = new TextView(ui);
             t.setText(labels.get(i));
             t.setTextColor(pal.text);
             t.setSingleLine(kind == Kind.ROW);
@@ -117,7 +121,7 @@ public class PickMenu {
 
         GradientDrawable bg = new GradientDrawable();
         FrameLayout.LayoutParams flp;
-        int scrW = container.getWidth() > 0 ? container.getWidth() : act.getResources().getDisplayMetrics().widthPixels;
+        int scrW = container.getWidth() > 0 ? container.getWidth() : ui.getResources().getDisplayMetrics().widthPixels;
         switch (kind) {
             case SHEET: {
                 bg.setColor(pal.card);
@@ -171,7 +175,7 @@ public class PickMenu {
         if (kind == Kind.SHEET || kind == Kind.CARD) llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         box.addView(list, llp);
         if (kind == Kind.SHEET || kind == Kind.CARD) {
-            int maxH = (int) ((container.getHeight() > 0 ? container.getHeight() : act.getResources().getDisplayMetrics().heightPixels) * 0.8f);
+            int maxH = (int) ((container.getHeight() > 0 ? container.getHeight() : ui.getResources().getDisplayMetrics().heightPixels) * 0.8f);
             box.measure(View.MeasureSpec.makeMeasureSpec(flp.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
             if (box.getMeasuredHeight() > maxH) { flp.height = maxH; list.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)); }
         }
