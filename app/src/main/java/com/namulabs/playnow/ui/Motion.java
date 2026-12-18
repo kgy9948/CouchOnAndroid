@@ -46,6 +46,7 @@ public final class Motion {
     private static boolean launching;
     private static long launchedAt;
     private static final int TAG_SWAP = 0x50_4e_00_01;
+    private static final int TAG_PRESS = 0x50_4e_00_02;
     private static final int TAG_OVERLAY = 0x50_4e_00_02;
 
     private Motion() {}
@@ -102,11 +103,18 @@ public final class Motion {
     /** Small press feedback on A / tap. */
     public static void press(View v) {
         if (!on()) return;
-        float sx = v.getScaleX(), sy = v.getScaleY();
+        // The size to come back to: taken once, so a press during the previous press's animation does not
+        // treat the half-shrunk size as normal (that left icons smaller and smaller).
+        Object base = v.getTag(TAG_PRESS);
+        float sx, sy;
+        if (base instanceof float[]) { sx = ((float[]) base)[0]; sy = ((float[]) base)[1]; }
+        else { sx = v.getScaleX(); sy = v.getScaleY(); v.setTag(TAG_PRESS, new float[]{sx, sy}); }
+        v.animate().cancel();
         float k = is(CONSOLE) ? 0.94f : is(BIG) ? 0.97f : 0.92f;
         v.animate().scaleX(sx * k).scaleY(sy * k).setDuration(70).setInterpolator(STANDARD)
                 .withEndAction(() -> v.animate().scaleX(sx).scaleY(sy).setDuration(is(PLAYNOW) ? 220 : 120)
-                        .setInterpolator(is(PLAYNOW) ? new OvershootInterpolator(3f) : STANDARD).start()).start();
+                        .setInterpolator(is(PLAYNOW) ? new OvershootInterpolator(3f) : STANDARD)
+                        .withEndAction(() -> v.setTag(TAG_PRESS, null)).start()).start();
     }
 
     // ───────────────────────── Transitions ─────────────────────────

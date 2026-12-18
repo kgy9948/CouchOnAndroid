@@ -78,6 +78,41 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     private boolean openingOwn;      // we started one of our own screens
     private boolean resumed;
     private AlertDialog dialog;
+    private PickMenu pick;
+    // ── Screen saver ──
+    private Saver saver;
+    private long lastInput = System.currentTimeMillis();
+    private final Runnable saverTick = new Runnable() { @Override public void run() { saverCheck(); main.postDelayed(this, 10000); } };
+
+    private void saverCheck() {
+        int min = prefs.saverMin();
+        android.view.Window w = getWindow();
+        if (min <= 0 || !resumed) { w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); return; }
+        if (saver != null && saver.showing()) {
+            int off = prefs.saverOffAfter();   // after this long the system may turn the screen off as usual
+            if (off > 0 && saver.shownMinutes() >= off) w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            return;
+        }
+        w.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // stay on so the saver can show
+        boolean busy = quickMenu.showing() || (pick != null && pick.showing()) || (droidPick != null && droidPick.showing()) || (dialog != null && dialog.isShowing());
+        if (!busy && System.currentTimeMillis() - lastInput >= min * 60000L)
+            saver = Saver.show(this, prefs, prefs.saverStyle(), () -> { saver = null; lastInput = System.currentTimeMillis(); saverCheck(); });
+    }
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        lastInput = System.currentTimeMillis();
+        return super.dispatchTouchEvent(ev);
+    }   // PlayNow's own option menu, in the look of the home
+
+    /** Show a short choice in the home's own look (not an Android dialog). */
+    void choose(String title, List<String> labels, PickMenu.OnPick p) { pick.show(root, title, labels, p); }
+    void choose(String title, String[] labels, PickMenu.OnPick p) { choose(title, java.util.Arrays.asList(labels), p); }
+    private PickMenu droidPick;
+    /** Droid mode's menus: a round card in the middle, in Droid mode's colours */
+    void chooseDroid(String title, String[] labels, PickMenu.OnPick p) {
+        if (droidPick == null) droidPick = new PickMenu(this, Palette.of("droid", dark), "droid");
+        droidPick.show(root, title, java.util.Arrays.asList(labels), p);
+    }
     private boolean dark;
 
     private final Runnable ticker = new Runnable() {
@@ -140,6 +175,8 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         String keep = skin == null ? Section.HOME : skin.section();
         skin = Skin.create(prefs.skin(), this, this, dark);
         quickMenu = new QuickMenu(this, skin.palette(), this);
+        if (pick != null && pick.showing()) pick.close();
+        pick = new PickMenu(this, skin.palette(), prefs.skin());
         content.removeAllViews();
         applyOrientation();
         if (droid != null) { droid.stop(); droid = null; }
@@ -273,9 +310,12 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     @Override protected void onResume() {
         super.onResume();
         applyLockScreen();
+        lastInput = System.currentTimeMillis();
+        main.removeCallbacks(saverTick);
+        main.postDelayed(saverTick, 10000);
         if (prefs.uiScale() != builtScale) { recreate(); return; }   // UI scale changed in settings
         root.post(this::checkLetterbox);
-        Orient.enter(this, prefs.orient(prefs.launcherMode()));
+        Orient.ownResumed(this, prefs.orient(prefs.launcherMode()));
         resumed = true;
         openingOwn = false;
         if (!prefs.lang().equals(signature.split("\\|")[2])) { recreate(); return; }
@@ -294,6 +334,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         Updater.autoCheck(this);
         main.removeCallbacks(ticker);
         main.post(ticker);
+        if (away) secondAside = false;   // back from another app: the second-screen home comes back too
         refreshDisplays();
         away = false;
     }
@@ -304,8 +345,11 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }
 
     @Override protected void onPause() {
+        main.removeCallbacks(saverTick);
+        if (saver != null) saver.wake();
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         super.onPause();
-        Orient.leave(this);   // other apps get the user's own rotation back
+        Orient.ownPaused(this);   // other apps get the user's own rotation back (not PlayNow's own settings screens)
         resumed = false;
         catalog.stream.stop();
         main.removeCallbacks(ticker);
@@ -330,6 +374,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         super.onNewIntent(intent);
         if (intent.getBooleanExtra(Bubble.EXTRA_QUICK, false)) { main.post(this::openQuickMenu); return; }   // from the floating button
         if (!Intent.ACTION_MAIN.equals(intent.getAction()) || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
+        secondBack();
         if (dialog != null && dialog.isShowing()) dialog.dismiss();
         if (droid != null) { quickMenu.hide(); droid.onHomePressed(); return; }
         Tile last = lastTile();
@@ -358,11 +403,15 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     private boolean remapping;
 
     @Override public boolean dispatchKeyEvent(KeyEvent ev) {
+        lastInput = System.currentTimeMillis();
+        if (saver != null && saver.onKey(ev)) return true;   // a key only wakes the screen saver
         if (!remapping) {   // controller button remapping (Settings > Controllers)
             KeyEvent m = PadMap.remap(this, ev);
             if (m == null) return true;
             if (m != ev) { remapping = true; try { return dispatchKeyEvent(m); } finally { remapping = false; } }
         }
+        if (pick != null && pick.onKey(ev)) return true;
+        if (droidPick != null && droidPick.onKey(ev)) return true;
         if (quickMenu.onKey(ev)) return true;
         if (quickMenu.showing()) return super.dispatchKeyEvent(ev);
         int code = ev.getKeyCode();
@@ -426,13 +475,13 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                 if (first) openQuickMenu();
                 return true;
             case KeyEvent.KEYCODE_BUTTON_SELECT:
-                if (first) openSettings();
+                if (first) keyAction(prefs.keyAction("select"), s);
                 return true;
             case KeyEvent.KEYCODE_BUTTON_Y:
-                if (first && s.focused() != null) menu(s.focused());
+                if (first) keyAction(prefs.keyAction("y"), s);
                 return true;
             case KeyEvent.KEYCODE_BUTTON_X:
-                if (first && s.focused() != null) toggleFavorite(s.focused());
+                if (first) keyAction(prefs.keyAction("x"), s);
                 return true;
             case KeyEvent.KEYCODE_BUTTON_B:
                 if (ev.getAction() == KeyEvent.ACTION_UP) {
@@ -458,6 +507,18 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     @Override public boolean wide() { return getResources().getConfiguration().smallestScreenWidthDp >= 600; }
     @Override public boolean tvMode() { return false; }
     @Override public void focused(Tile t) { if (second != null) second.focused(t); }
+    /** A button's action chosen in Settings › Shortcuts */
+    private void keyAction(String a, Skin s) {
+        switch (a) {
+            case "settings": openSettings(); break;
+            case "quick": openQuickMenu(); break;
+            case "mode": toggleMode(); break;
+            case "fav": if (s.focused() != null) toggleFavorite(s.focused()); break;
+            case "details": if (s.focused() != null) menu(s.focused()); break;
+            default: break;   // off
+        }
+    }
+
     @Override public void openSettings() { openingOwn = true; startActivity(new Intent(this, SettingsActivity.class)); }
 
     @Override public void openQuickMenu() {
@@ -657,9 +718,8 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         if ("second".equals(c)) { go.go(other); return; }
         if (!"ask".equals(c)) { go.go(-1); return; }
         String otherName = second != null ? second.getDisplay().getName() : getString(R.string.pn_scr_second);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(R.string.pn_scr_ask_title)
-                .setItems(new String[]{getString(R.string.pn_scr_main), getString(R.string.pn_scr_second) + "  ·  " + otherName},
-                        (d, w) -> go.go(w == 0 ? -1 : other)).show();
+        choose(getString(R.string.pn_scr_ask_title), new String[]{getString(R.string.pn_scr_main), getString(R.string.pn_scr_second) + "  ·  " + otherName},
+                w -> go.go(w == 0 ? -1 : other));
     }
 
     private boolean safeStart(Intent i, int displayId) {
@@ -668,6 +728,13 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
             o.setLaunchDisplayId(displayId);
             startActivity(i, o.toBundle());
+            // PlayNow's own second-screen home (TV / companion) is drawn above every app on that screen,
+            // so an app opened there was hidden under it: step aside until the home is used again.
+            if (second != null && second.getDisplay().getDisplayId() == displayId) {
+                second.dismiss();
+                second = null;
+                secondAside = true;
+            }
             return true;
         } catch (Exception e) {
             Toast.makeText(this, R.string.pn_scr_failed, Toast.LENGTH_SHORT).show();
@@ -725,11 +792,10 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             Toast.makeText(this, R.string.pn_no_emulator, Toast.LENGTH_LONG).show();
             return;
         }
-        dialog = builder().setTitle(getString(R.string.pn_choose_emulator) + " · " + RomSource.systemName(rom.system))
-                .setItems(labels.toArray(new String[0]), (d, w) -> {
+        choose(getString(R.string.pn_choose_emulator) + " · " + RomSource.systemName(rom.system), labels, w -> {
                     prefs.emulatorFor(rom.system, pkgs.get(w));
                     if (launchAfter && pkgs.get(w) != null) openRom(rom);
-                }).show();
+                });
     }
 
     private void openPc(ComputerDetails pc) {
@@ -747,7 +813,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         if (apps.isEmpty()) { catalog.stream.refresh(pc.uuid); Toast.makeText(this, R.string.pn_refresh, Toast.LENGTH_SHORT).show(); return; }
         String[] names = new String[apps.size()];
         for (int i = 0; i < names.length; i++) names[i] = apps.get(i).getAppName();
-        dialog = builder().setTitle(pc.name).setItems(names, (d, w) -> startStream(pc, apps.get(w), null, false)).show();
+        choose(pc.name, names, w -> startStream(pc, apps.get(w), null, false));
     }
 
     private AudioOut.HttpSource pcHttp(ComputerDetails pc, String uid) {
@@ -948,9 +1014,8 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                     add(labels, acts, getString(R.string.pn_scr_open_second), () -> launchOn(t, otherDisplayId()));
                     String cur = prefs.appScreenFor(pk);
                     add(labels, acts, getString(R.string.pn_scr_this_app, getString(cur.isEmpty() ? R.string.pn_scr_follow : "main".equals(cur) ? R.string.pn_scr_main : R.string.pn_scr_second)), () ->
-                            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(t.title)
-                                    .setItems(new String[]{getString(R.string.pn_scr_follow), getString(R.string.pn_scr_main), getString(R.string.pn_scr_second)},
-                                            (d, w) -> prefs.appScreenFor(pk, w == 0 ? "" : w == 1 ? "main" : "second")).show());
+                            choose(t.title, new String[]{getString(R.string.pn_scr_follow), getString(R.string.pn_scr_main), getString(R.string.pn_scr_second)},
+                                    w -> prefs.appScreenFor(pk, w == 0 ? "" : w == 1 ? "main" : "second")));
                 }
                 break;
             default:
@@ -970,7 +1035,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             add(labels, acts, getString(R.string.pn_uninstall), () -> safeStart(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + t.pkg))));
         }
         if (catalog.library.lastUsed(t.id) > 0) add(labels, acts, "✕  " + getString(R.string.pn_recent), () -> { catalog.library.forget(t.id); catalog.rebuild(); });
-        dialog = builder().setTitle(t.title).setItems(labels.toArray(new String[0]), (d, w) -> acts.get(w).run()).show();
+        choose(t.title, labels, w -> acts.get(w).run());
     }
 
     private static void add(List<String> l, List<Runnable> a, String s, Runnable r) { l.add(s); a.add(r); }
@@ -998,7 +1063,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         List<String> labels = new ArrayList<>();
         for (String n : names) labels.add((catalog.library.inCollection(n, t.id) ? "✓  " : "") + n);
         labels.add("+  " + getString(R.string.pn_new_collection));
-        dialog = builder().setTitle(R.string.pn_add_to).setItems(labels.toArray(new String[0]), (d, w) -> {
+        choose(getString(R.string.pn_add_to), labels, w -> {
             if (w < names.size()) { catalog.library.toggle(names.get(w), t.id); catalog.rebuild(); return; }
             EditText e = new EditText(this);
             e.setSingleLine(true);
@@ -1009,7 +1074,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                 catalog.library.toggle(n, t.id);
                 catalog.rebuild();
             }).setNegativeButton(R.string.pn_cancel, null).show();
-        }).show();
+        });
     }
 
     AlertDialog.Builder builder() {
@@ -1018,7 +1083,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
 
     // ── Auto-connect to a PlayNow PC ──
     private void maybeAutoConnect() {
-        if (!prefs.autoConnect() || !resumed || quickMenu.showing() || (dialog != null && dialog.isShowing())) return;
+        if (!prefs.autoConnect() || !resumed || quickMenu.showing() || (pick != null && pick.showing()) || (dialog != null && dialog.isShowing())) return;
         for (ComputerDetails pc : catalog.playNowPcs()) {
             if (offeredAutoConnect.contains(pc.uuid)) continue;
             NvApp app = Catalog.playNowApp(catalog.stream.apps(pc.uuid));
@@ -1066,7 +1131,17 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         playLaunch(t, () -> { if (safeStart(i, displayId)) launched(t, t.pkg); });
     }
 
+    private boolean secondAside;   // the second-screen home stepped aside for an app opened on that screen
+
+    /** Back to the home (Home button, PlayNow in front again): show the second-screen home again. */
+    private void secondBack() {
+        if (!secondAside) return;
+        secondAside = false;
+        refreshDisplays();
+    }
+
     private void refreshDisplays() {
+        if (secondAside) { lastOther = otherDisplayId(); return; }
         String pref = prefs.displayRole();
         Display target = null;
         if (!Prefs.DISPLAY_OFF.equals(pref)) {

@@ -70,6 +70,22 @@ public class SettingsActivity extends SettingsBase {
                 new String[]{Prefs.HOME_DECK, Prefs.HOME_VITA, Prefs.HOME_OFF}, prefs::homeMode, prefs::homeMode);
         link(R.string.pn_set_make_default, new Intent(Settings.ACTION_HOME_SETTINGS));
 
+        // Screen saver (from DeckNow): the home turns into a clock after a while untouched
+        header(R.string.pn_saver_title);
+        String[] sMinL = {getString(R.string.pn_ls_combo_off), getString(R.string.pn_saver_min, 1), getString(R.string.pn_saver_min, 2), getString(R.string.pn_saver_min, 5),
+                getString(R.string.pn_saver_min, 10), getString(R.string.pn_saver_min, 15), getString(R.string.pn_saver_min, 30)};
+        String[] sMinV = {"0", "1", "2", "5", "10", "15", "30"};
+        choice(R.string.pn_saver_after, sMinL, sMinV, () -> String.valueOf(prefs.saverMin()), v -> prefs.saverMin(Integer.parseInt(v)));
+        note(getString(R.string.pn_saver_note));
+        String[] stL = new String[Saver.STYLES.length];
+        for (int i = 0; i < stL.length; i++) stL[i] = Saver.label(this, Saver.STYLES[i]);
+        choice(R.string.pn_saver_style, stL, Saver.STYLES, prefs::saverStyle, prefs::saverStyle);
+        toggle(R.string.pn_saver_dim, prefs::saverDim, prefs::saverDim);
+        choice(R.string.pn_saver_off, new String[]{getString(R.string.pn_saver_never), getString(R.string.pn_saver_min, 30), getString(R.string.pn_saver_hour, 1), getString(R.string.pn_saver_hour, 2)},
+                new String[]{"0", "30", "60", "120"}, () -> String.valueOf(prefs.saverOffAfter()), v -> prefs.saverOffAfter(Integer.parseInt(v)));
+        note(getString(R.string.pn_saver_off_note));
+        row(getString(R.string.pn_saver_preview), null, v -> Saver.show(this, prefs, prefs.saverStyle(), null));
+
         header(R.string.pn_set_displays);
         choice(R.string.pn_set_display_role, new String[]{getString(R.string.pn_display_auto), getString(R.string.pn_display_dual), getString(R.string.pn_display_tv), getString(R.string.pn_display_off)},
                 new String[]{Prefs.DISPLAY_AUTO, Prefs.DISPLAY_DUAL, Prefs.DISPLAY_TV, Prefs.DISPLAY_OFF}, prefs::displayRole, prefs::displayRole);
@@ -119,6 +135,25 @@ public class SettingsActivity extends SettingsBase {
 
         header(R.string.pn_pad_title);
         link(R.string.pn_pad_open, new Intent(this, ControllersActivity.class));
+
+        // Shortcuts: a guide to every button, with the changeable ones changeable here
+        header(R.string.pn_keys_title);
+        String[] actL = {getString(R.string.pn_keys_a_settings), getString(R.string.pn_keys_a_quick), getString(R.string.pn_keys_a_mode),
+                getString(R.string.pn_keys_a_fav), getString(R.string.pn_keys_a_details), getString(R.string.pn_ls_combo_off)};
+        String[] actV = {"settings", "quick", "mode", "fav", "details", "off"};
+        note(getString(R.string.pn_keys_note));
+        choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
+                Prefs.COMBOS, prefs::modeCombo, prefs::modeCombo);
+        choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB"},
+                new String[]{"off", "select", "l3", "r3", "selstart", "lbrb"}, prefs::quickCombo, prefs::quickCombo);
+        android.content.SharedPreferences dsp = android.preference.PreferenceManager.getDefaultSharedPreferences(this);
+        choice(R.string.pn_ss_menu_combo, new String[]{"LB + RB + START", "SELECT + START", "LB + RB + SELECT", "L3 + R3", "SELECT + R3", getString(R.string.pn_ls_combo_off)},
+                new String[]{"lbrbstart", "selstart", "lbrbselect", "l3r3", "selr3", "off"},
+                () -> dsp.getString("pn_menu_combo", "lbrbstart"), v -> dsp.edit().putString("pn_menu_combo", v).apply());
+        choice(R.string.pn_keys_select, actL, actV, () -> prefs.keyAction("select"), v -> prefs.keyAction("select", v));
+        choice(R.string.pn_keys_x, actL, actV, () -> prefs.keyAction("x"), v -> prefs.keyAction("x", v));
+        choice(R.string.pn_keys_y, actL, actV, () -> prefs.keyAction("y"), v -> prefs.keyAction("y", v));
+        row(getString(R.string.pn_keys_fixed), () -> getString(R.string.pn_keys_fixed_list), null);
 
         header(R.string.pn_set_stream);
         toggle(R.string.pn_set_auto_connect, prefs::autoConnect, prefs::autoConnect);

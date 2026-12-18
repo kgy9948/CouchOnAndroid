@@ -67,7 +67,8 @@ public class CrossSkin extends Skin {
 
         TextView hint = text(13, pal.sub, null);
         hint.setPadding(px(44), px(18), 0, 0);
-        hint.setText("Ⓐ " + ctx.getString(R.string.pn_start) + "    Ⓨ " + ctx.getString(R.string.pn_details) + "    LB / RB  ⇄");
+        { String hy = com.namulabs.playnow.Prefs.keyHint(ctx, "y", "Ⓨ");
+          hint.setText("Ⓐ " + ctx.getString(R.string.pn_start) + (hy.isEmpty() ? "" : "    " + hy) + "    LB / RB  ⇄"); }
         if (!new com.namulabs.playnow.Prefs(ctx).buttonHints()) hint.setVisibility(android.view.View.GONE);
         col.addView(hint);
         update();

@@ -85,6 +85,27 @@ public final class Orient {
         }
     }
 
+    // PlayNow's own screens showing now (home, settings): moving between them keeps the forced rotation,
+    // so the screen does not rotate back and forth (on external monitors and dual-screen devices each
+    // rotation blanks the screens for a moment).
+    private static int own;
+    private static final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** One of PlayNow's screens came to the front: keep (or apply) the home's forced rotation. */
+    public static void ownResumed(Activity a, String v) {
+        own++;
+        h.removeCallbacksAndMessages(null);
+        if (forced(v)) enter(a, v);
+    }
+
+    /** One of PlayNow's screens left the front: if none comes back soon, the user went to another app → give their rotation back. */
+    public static void ownPaused(Activity a) {
+        own = Math.max(0, own - 1);
+        Context app = a.getApplicationContext();
+        h.removeCallbacksAndMessages(null);
+        h.postDelayed(() -> { if (own == 0) leave(app); }, 700);
+    }
+
     /** PlayNow leaves the front (or the choice is not forced): put the user's rotation setting back. */
     public static void leave(Context c) {
         SharedPreferences s = sp(c);

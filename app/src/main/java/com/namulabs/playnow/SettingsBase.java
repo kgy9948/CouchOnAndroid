@@ -122,7 +122,13 @@ public abstract class SettingsBase extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        Orient.ownResumed(this, prefs.orient(prefs.launcherMode()));   // same rotation as the home: no rotate back and forth
         refresh();
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        Orient.ownPaused(this);
     }
 
     protected void refresh() { for (Runnable r : refreshers) r.run(); }

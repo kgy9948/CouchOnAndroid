@@ -231,6 +231,30 @@ public final class Prefs {
     }
     public void pinnedCategories(java.util.List<String> l) { sp.edit().putString("sec_cats", android.text.TextUtils.join("\n", l)).apply(); }
     /** Quick menu shortcut besides Start: off · select · l3 · r3 · selstart · lbrb */
+    /** What SELECT · X · Y do on the home: settings · quick · mode · fav · details · search · off */
+    public String keyAction(String key) { return sp.getString("key_" + key, "select".equals(key) ? "settings" : "x".equals(key) ? "fav" : "details"); }
+    /** Button hint for the home's bottom line ("Ⓧ  ★" …); empty when that button is off */
+    public static String keyHint(Context c, String key, String glyph) {
+        String a = new Prefs(c).keyAction(key);
+        switch (a) {
+            case "fav": return glyph + "  ★";
+            case "details": return glyph + "  " + c.getString(com.limelight.R.string.pn_details);
+            case "settings": return glyph + "  " + c.getString(com.limelight.R.string.pn_keys_a_settings);
+            case "quick": return glyph + "  " + c.getString(com.limelight.R.string.pn_keys_a_quick);
+            case "mode": return glyph + "  " + c.getString(com.limelight.R.string.pn_keys_a_mode);
+            default: return "";
+        }
+    }
+    public void keyAction(String key, String v) { sp.edit().putString("key_" + key, v).apply(); }
+    // Screen saver (Settings › Screen saver): minutes idle before it shows (0 = off), style, dim, let the screen turn off after N minutes of it
+    public int saverMin() { return sp.getInt("saver_min", 0); }
+    public void saverMin(int v) { sp.edit().putInt("saver_min", v).apply(); }
+    public String saverStyle() { return sp.getString("saver_style", "playnow"); }
+    public void saverStyle(String v) { sp.edit().putString("saver_style", v).apply(); }
+    public boolean saverDim() { return sp.getBoolean("saver_dim", true); }
+    public void saverDim(boolean v) { sp.edit().putBoolean("saver_dim", v).apply(); }
+    public int saverOffAfter() { return sp.getInt("saver_off", 60); }
+    public void saverOffAfter(int v) { sp.edit().putInt("saver_off", v).apply(); }
     public String quickCombo() { return sp.getString("qm_combo", "off"); }
     public void quickCombo(String v) { sp.edit().putString("qm_combo", v).apply(); }
     public void sectionOrder(java.util.List<String> l) { sp.edit().putString("sec_order", android.text.TextUtils.join(",", l)).apply(); }

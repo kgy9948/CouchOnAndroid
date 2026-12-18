@@ -810,6 +810,12 @@ public final class DroidHome {
     }
 
     // ───────────────────────── menus ─────────────────────────
+    /** A short choice in PlayNow's own menu (not an Android dialog) */
+    private void pickMenu(CharSequence title, String[] labels, PickMenu.OnPick p) {
+        if (act instanceof LauncherActivity) ((LauncherActivity) act).chooseDroid(title == null ? "" : title.toString(), labels, p);
+        else dialog().setTitle(title).setItems(labels, (d, w) -> p.pick(w)).show();
+    }
+
     private AlertDialog.Builder dialog() {
         boolean dark = Color.luminance(pal.bg) < 0.5f;
         return new AlertDialog.Builder(act, dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
@@ -833,8 +839,7 @@ public final class DroidHome {
                 save(); renderPages(); renderDock();
             });
         }
-        dialog().setTitle(v.getContentDescription() != null ? v.getContentDescription() : "")
-                .setItems(labels.toArray(new String[0]), (d, w) -> runs.get(w).run()).show();
+        pickMenu(v.getContentDescription(), labels.toArray(new String[0]), w -> runs.get(w).run());
     }
 
     private void emptyMenu() {
@@ -846,7 +851,7 @@ public final class DroidHome {
         });
         labels.add(act.getString(R.string.pn_droid_launcher_settings)); runs.add(host::openLauncherSettings);
         labels.add(act.getString(R.string.pn_droid_play)); runs.add(() -> host.switchMode(Prefs.PLAY));
-        dialog().setItems(labels.toArray(new String[0]), (d, w) -> runs.get(w).run()).show();
+        pickMenu(null, labels.toArray(new String[0]), w -> runs.get(w).run());
     }
 
     private void appInfo(String comp) {
@@ -910,10 +915,10 @@ public final class DroidHome {
             Item tmp = new Item(); tmp.comp = comp; tmp.page = -2;
             View v = appView(tmp, true);
             v.setOnLongClickListener(x -> {
-                dialog().setItems(new String[]{act.getString(R.string.pn_droid_take_out), act.getString(R.string.pn_droid_info)}, (d, w) -> {
+                pickMenu(null, new String[]{act.getString(R.string.pn_droid_take_out), act.getString(R.string.pn_droid_info)}, w -> {
                     if (w == 0) { f.items.remove(comp); if (f.items.size() <= 1) unfold(f); addToHome(comp); closeFolder(); }
                     else appInfo(comp);
-                }).show();
+                });
                 return true;
             });
             android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams();
@@ -1026,9 +1031,9 @@ public final class DroidHome {
         lv.setOnItemClickListener((p, v, i, id) -> { launch(shown.get(i).comp, v); closeDrawer(); });
         lv.setOnItemLongClickListener((p, v, i, id) -> {
             App a = shown.get(i);
-            dialog().setTitle(a.label).setItems(new String[]{
+            pickMenu(a.label, new String[]{
                     act.getString(R.string.pn_droid_add_home), act.getString(R.string.pn_droid_add_dock),
-                    act.getString(R.string.pn_droid_info), act.getString(R.string.pn_droid_uninstall), act.getString(R.string.pn_droid_hide)}, (d, w) -> {
+                    act.getString(R.string.pn_droid_info), act.getString(R.string.pn_droid_uninstall), act.getString(R.string.pn_droid_hide)}, w -> {
                 switch (w) {
                     case 0: addToHome(a.comp); break;
                     case 1:
@@ -1038,7 +1043,7 @@ public final class DroidHome {
                     case 3: uninstall(a.comp); break;
                     case 4: { Set<String> h = prefs.hiddenApps(); h.add(a.comp); prefs.hiddenApps(h); loadApps(); filter.run(); break; }
                 }
-            }).show();
+            });
             return true;
         });
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-1, 0, 1);

@@ -26,6 +26,7 @@ public final class KeyNav {
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_BUTTON_A:
+                if (ev.getRepeatCount() > 0) return true;   // holding the button: one press, not a stream of them
                 if (cur != null) cur.performClick();
                 else { View f = firstFocusable(root); if (f != null) take(f, View.FOCUS_DOWN); }
                 return true;
