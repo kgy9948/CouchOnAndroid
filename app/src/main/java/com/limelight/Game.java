@@ -347,6 +347,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.namulabs.playnow.Labs.streamStart(this);   // 실험실: 방해 금지 · 밝기 · 지속 성능
 
         instance = this;
         timerHandler = new Handler(Looper.getMainLooper());
@@ -1672,8 +1673,16 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        // 실험실: 게임패드가 연결돼 있으면 화면 터치를 무시 (손바닥 · 실수 터치 방지)
+        if (com.namulabs.playnow.Labs.dropTouch(this, ev)) return true;
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
+        com.namulabs.playnow.Labs.streamEnd(this);
 
         instance = null;
         timerHandler.removeCallbacksAndMessages(null);

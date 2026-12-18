@@ -95,6 +95,17 @@ public final class Prefs {
     public void homeMode(String v) { sp.edit().putString("home_mode", v).apply(); }
 
     public String displayRole() { return sp.getString("display_role", DISPLAY_AUTO); }
+    // ── Which screen apps open on (dual-screen handhelds · TV): auto · main · second · ask ──
+    public String appScreen() { return sp.getString("app_screen", "auto"); }
+    public void appScreen(String v) { sp.edit().putString("app_screen", v).apply(); }
+    /** Per-app override: "" (follow the setting) · main · second */
+    public String appScreenFor(String pkg) { return pkg == null ? "" : sp.getString("app_screen." + pkg, ""); }
+    public void appScreenFor(String pkg, String v) { if (pkg != null) { if (v == null || v.isEmpty()) sp.edit().remove("app_screen." + pkg).apply(); else sp.edit().putString("app_screen." + pkg, v).apply(); } }
+    /** Apps to open by themselves when the second screen / TV connects (package names, "" = none) */
+    public String display2App() { return sp.getString("display2_app", ""); }
+    public void display2App(String v) { sp.edit().putString("display2_app", v).apply(); }
+    public String display2MainApp() { return sp.getString("display2_main_app", ""); }
+    public void display2MainApp(String v) { sp.edit().putString("display2_main_app", v).apply(); }
     // Second display details
     /** UI scale on the second display in % (0 = auto: big monitors that report a low density get a TV-sized layout) */
     public int display2Scale() { return sp.getInt("display2_scale", 0); }
@@ -137,6 +148,12 @@ public final class Prefs {
     public void launcherMode(String v) { sp.edit().putString("launcher_mode", v).apply(); }
     /** last / play / droid */
     public String bootMode() { return sp.getString("boot_mode", "last"); }
+    /** Open PlayNow by itself after the phone starts (after the first unlock) */
+    public boolean openOnBoot() { return sp.getBoolean("open_on_boot", true); }
+    public void openOnBoot(boolean v) { sp.edit().putBoolean("open_on_boot", v).apply(); }
+    /** Keep the PlayNow home visible over the lock screen (other apps still ask to unlock) */
+    public boolean showOnLock() { return sp.getBoolean("show_on_lock", true); }
+    public void showOnLock(boolean v) { sp.edit().putBoolean("show_on_lock", v).apply(); }
     public void bootMode(String v) { sp.edit().putString("boot_mode", v).apply(); }
     /** auto (follow the phone's rotation lock) / portrait / landscape / free (any way) / locked (stay as it is) */
     public String orient(String mode) { return sp.getString("orient_" + mode, DROID.equals(mode) ? "auto" : "landscape"); }
@@ -187,17 +204,40 @@ public final class Prefs {
     }
     /** Play mode's top menu: order and hidden sections (Home and Settings always stay). */
     public static final String[] SECTION_IDS = {"home", "games", "stream", "apps", "emu", "collections", "settings"};
-    public java.util.List<String> sectionOrder() {
+    public java.util.List<String> sectionOrder() { return sectionOrderOf(java.util.Arrays.asList(SECTION_IDS)); }
+    /** The saved order of the given ids (new ones go before Settings) */
+    public java.util.List<String> sectionOrderOf(java.util.Collection<String> all) {
         java.util.List<String> l = new java.util.ArrayList<>();
-        for (String s : sp.getString("sec_order", "").split(",")) if (java.util.Arrays.asList(SECTION_IDS).contains(s) && !l.contains(s)) l.add(s);
-        for (String s : SECTION_IDS) if (!l.contains(s)) l.add(s);
+        for (String s : sp.getString("sec_order", "").split(",")) if (all.contains(s) && !l.contains(s)) l.add(s);
+        for (String s : all) if (!l.contains(s)) { int set = l.indexOf("settings"); if (set >= 0) l.add(set, s); else l.add(s); }
         return l;
     }
+    /** Every top-menu id this phone can show: the built-in ones, the Now tab (with LauncherNow), pinned categories */
+    public java.util.List<String> allSectionIds(android.content.Context c) {
+        java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(SECTION_IDS));
+        if (hasLauncherNow(c)) l.add(l.size() - 1, "now");
+        for (String n : pinnedCategories()) l.add(l.size() - 1, "col:" + n);
+        return l;
+    }
+    public static boolean hasLauncherNow(android.content.Context c) {
+        try { c.getPackageManager().getPackageInfo("com.namulabs.launchernow", 0); return true; } catch (Exception e) { return false; }
+    }
+    /** Collections shown as their own top-menu tab */
+    public java.util.List<String> pinnedCategories() {
+        String s = sp.getString("sec_cats", "");
+        java.util.List<String> l = new java.util.ArrayList<>();
+        for (String x : s.split("\n")) if (!x.trim().isEmpty() && !l.contains(x)) l.add(x);
+        return l;
+    }
+    public void pinnedCategories(java.util.List<String> l) { sp.edit().putString("sec_cats", android.text.TextUtils.join("\n", l)).apply(); }
+    /** Quick menu shortcut besides Start: off · select · l3 · r3 · selstart · lbrb */
+    public String quickCombo() { return sp.getString("qm_combo", "off"); }
+    public void quickCombo(String v) { sp.edit().putString("qm_combo", v).apply(); }
     public void sectionOrder(java.util.List<String> l) { sp.edit().putString("sec_order", android.text.TextUtils.join(",", l)).apply(); }
     public java.util.Set<String> hiddenSections() { return new java.util.HashSet<>(sp.getStringSet("sec_hidden", new java.util.HashSet<>())); }
     public void hiddenSections(java.util.Set<String> s) { sp.edit().putStringSet("sec_hidden", new java.util.HashSet<>(s)).apply(); }
     public static boolean sectionFixed(String id) { return "home".equals(id) || "settings".equals(id); }
-    public String sectionsSig() { return android.text.TextUtils.join(",", sectionOrder()) + "/" + new java.util.TreeSet<>(hiddenSections()); }
+    public String sectionsSig() { return sp.getString("sec_order", "") + "/" + new java.util.TreeSet<>(hiddenSections()) + "/" + sp.getString("sec_cats", ""); }
 
     /** Droid search bar: shown, width 40–100 %. */
     public boolean droidSearch() { return sp.getBoolean("droid_search", true); }

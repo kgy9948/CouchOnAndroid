@@ -34,7 +34,9 @@ public class LauncherSettingsActivity extends SettingsBase {
             case "apps": return getString(R.string.pn_sec_apps);
             case "emu": return getString(R.string.pn_sec_emu);
             case "collections": return getString(R.string.pn_sec_collections);
-            default: return getString(R.string.pn_sec_settings);
+            case "now": return getString(R.string.pn_sec_now);
+            case "settings": return getString(R.string.pn_sec_settings);
+            default: return id.startsWith("col:") ? id.substring(4) : id;
         }
     }
 
@@ -48,12 +50,19 @@ public class LauncherSettingsActivity extends SettingsBase {
                 new String[]{Prefs.PLAY, Prefs.DROID}, prefs::launcherMode, prefs::launcherMode);
         choice(R.string.pn_ls_boot, new String[]{getString(R.string.pn_ls_last), getString(R.string.pn_droid_to_play), getString(R.string.pn_droid_to_droid)},
                 new String[]{"last", Prefs.PLAY, Prefs.DROID}, prefs::bootMode, prefs::bootMode);
+        toggle(R.string.pn_ls_open_boot, prefs::openOnBoot, v -> { prefs.openOnBoot(v); if (v && !Permissions.canOverlay(this)) Permissions.grantOverlay(this); });
+        note(getString(R.string.pn_ls_open_boot_note));
+        toggle(R.string.pn_ls_show_lock, prefs::showOnLock, prefs::showOnLock);
+        note(getString(R.string.pn_ls_show_lock_note));
         choice(R.string.pn_ls_orient_play, orientL, orientV, () -> prefs.orient(Prefs.PLAY), v -> { prefs.orient(Prefs.PLAY, v); askForced(v); });
         choice(R.string.pn_ls_orient_droid, orientL, orientV, () -> prefs.orient(Prefs.DROID), v -> { prefs.orient(Prefs.DROID, v); askForced(v); });
         note(getString(R.string.pn_ls_o_note));
         choice(R.string.pn_ls_combo, new String[]{"L3 + R3", "SELECT + START", "LB + RB", "LB + RB + SELECT", getString(R.string.pn_ls_combo_off)},
                 Prefs.COMBOS, prefs::modeCombo, prefs::modeCombo);
         note(prefs.withCombo(getString(R.string.pn_ls_switch_note)));
+        choice(R.string.pn_ls_qcombo, new String[]{getString(R.string.pn_ls_combo_off), "SELECT", "L3", "R3", "SELECT + START", "LB + RB"},
+                new String[]{"off", "select", "l3", "r3", "selstart", "lbrb"}, prefs::quickCombo, prefs::quickCombo);
+        note(getString(R.string.pn_ls_qcombo_note));
 
         header(R.string.pn_ls_droid);
         String[] n3to8 = {"3", "4", "5", "6", "7", "8"};
@@ -82,7 +91,7 @@ public class LauncherSettingsActivity extends SettingsBase {
         // ── Play mode's top menu: show · hide · order ──
         header(R.string.pn_ls_menus);
         note(getString(R.string.pn_ls_menus_note));
-        java.util.List<String> order = prefs.sectionOrder();
+        java.util.List<String> order = prefs.sectionOrderOf(prefs.allSectionIds(this));
         java.util.Set<String> hidden = prefs.hiddenSections();
         for (int i = 0; i < order.size(); i++) {
             final String id = order.get(i);
@@ -96,12 +105,37 @@ public class LauncherSettingsActivity extends SettingsBase {
                     acts.add(getString(hidden.contains(id) ? R.string.pn_ls_menu_show : R.string.pn_ls_menu_hide));
                     run.add(() -> { java.util.Set<String> h = prefs.hiddenSections(); if (!h.remove(id)) h.add(id); prefs.hiddenSections(h); });
                 }
-                if (pos > 0) { acts.add(getString(R.string.pn_ls_menu_up)); run.add(() -> { java.util.List<String> o = prefs.sectionOrder(); java.util.Collections.swap(o, pos, pos - 1); prefs.sectionOrder(o); }); }
-                if (pos < order.size() - 1) { acts.add(getString(R.string.pn_ls_menu_down)); run.add(() -> { java.util.List<String> o = prefs.sectionOrder(); java.util.Collections.swap(o, pos, pos + 1); prefs.sectionOrder(o); }); }
+                if (id.startsWith("col:")) {   // a category the user made: take it off the top menu (its apps stay in Collections)
+                    acts.add(getString(R.string.pn_ls_cat_remove));
+                    run.add(() -> { java.util.List<String> l = prefs.pinnedCategories(); l.remove(id.substring(4)); prefs.pinnedCategories(l); });
+                }
+                if (pos > 0) { acts.add(getString(R.string.pn_ls_menu_up)); run.add(() -> { java.util.List<String> o = prefs.sectionOrderOf(prefs.allSectionIds(this)); java.util.Collections.swap(o, pos, pos - 1); prefs.sectionOrder(o); }); }
+                if (pos < order.size() - 1) { acts.add(getString(R.string.pn_ls_menu_down)); run.add(() -> { java.util.List<String> o = prefs.sectionOrderOf(prefs.allSectionIds(this)); java.util.Collections.swap(o, pos, pos + 1); prefs.sectionOrder(o); }); }
                 new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(name)
                         .setItems(acts.toArray(new String[0]), (dlg, which) -> { run.get(which).run(); recreate(); }).show();
             });
         }
+        row(getString(R.string.pn_ls_cat_add), null, v -> {   // new category: a named collection shown as its own top tab
+            com.namulabs.playnow.data.Library lib = new com.namulabs.playnow.data.Library(this);
+            java.util.List<String> names = new java.util.ArrayList<>();
+            for (String k : lib.collections().keySet()) if (!com.namulabs.playnow.data.Library.FAVORITES.equals(k) && !prefs.pinnedCategories().contains(k)) names.add(k);
+            names.add("+  " + getString(R.string.pn_new_collection));
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(R.string.pn_ls_cat_add)
+                    .setItems(names.toArray(new String[0]), (dlg0, w) -> {
+                        if (w < names.size() - 1) { java.util.List<String> l = prefs.pinnedCategories(); l.add(names.get(w)); prefs.pinnedCategories(l); recreate(); return; }
+                        android.widget.EditText e = new android.widget.EditText(this);
+                        e.setSingleLine(true);
+                        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(R.string.pn_new_collection).setView(e)
+                                .setPositiveButton(R.string.pn_ok, (dlg2, w2) -> {
+                                    String n2 = e.getText().toString().trim();
+                                    if (n2.isEmpty()) return;
+                                    lib.createCollection(n2);
+                                    java.util.List<String> l = prefs.pinnedCategories(); if (!l.contains(n2)) l.add(n2); prefs.pinnedCategories(l);
+                                    android.widget.Toast.makeText(this, R.string.pn_ls_cat_added, android.widget.Toast.LENGTH_LONG).show();
+                                    recreate();
+                                }).setNegativeButton(R.string.pn_cancel, null).show();
+                    }).show();
+        });
         row(getString(R.string.pn_ls_menu_reset), null, v -> { prefs.sectionOrder(new java.util.ArrayList<>(java.util.Arrays.asList(Prefs.SECTION_IDS))); prefs.hiddenSections(new java.util.HashSet<>()); recreate(); });
 
         header(R.string.pn_ls_gestures);

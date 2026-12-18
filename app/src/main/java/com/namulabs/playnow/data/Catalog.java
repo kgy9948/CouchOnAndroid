@@ -101,11 +101,11 @@ public final class Catalog implements StreamSource.Listener {
     public List<Section> sections() {
         List<Section> out = new ArrayList<>();
         java.util.Set<String> hidden = prefs.hiddenSections();
-        for (String id : prefs.sectionOrder()) {
+        for (String id : prefs.sectionOrderOf(prefs.allSectionIds(ctx))) {
             Section s = sections.get(id);
             if (s != null && (Prefs.sectionFixed(id) || !hidden.contains(id))) out.add(s);
         }
-        for (Section s : sections.values()) if (!out.contains(s) && !hidden.contains(s.id) && !prefs.sectionOrder().contains(s.id)) out.add(s);
+
         return out;
     }
 
@@ -270,6 +270,22 @@ public final class Catalog implements StreamSource.Listener {
             }
         }
         put(col);
+
+        // Now apps (with LauncherNow): the Now series apps on this phone
+        sections.remove("now");
+        if (Prefs.hasLauncherNow(ctx)) {
+            Section now = new Section("now", ctx.getString(R.string.pn_sec_now), 'N');
+            for (Tile t : apps) if (t.pkg != null && (t.pkg.startsWith("com.namulabs.") || t.pkg.startsWith("com.namu.")) && !t.pkg.startsWith(ctx.getPackageName())) now.tiles.add(t);
+            put(now);
+        }
+        // Categories the user pinned to the top menu (each a collection)
+        for (String k : new ArrayList<>(sections.keySet())) if (k.startsWith("col:")) sections.remove(k);
+        for (String name : prefs.pinnedCategories()) {
+            Section c = new Section("col:" + name, name, 'C');
+            List<String> ids = library.collections().get(name);
+            if (ids != null) for (String id : ids) { Tile t = byId.get(id); if (t != null) c.tiles.add(t); }
+            put(c);
+        }
 
         // Settings
         Section set = new Section(Section.SETTINGS, ctx.getString(R.string.pn_sec_settings), 'O');

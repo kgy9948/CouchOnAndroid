@@ -39,6 +39,11 @@ public final class Permissions {
         open(a, new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + a.getPackageName())));
     }
 
+    public static boolean canOverlay(Context c) { return Bubble.allowed(c); }
+    public static void grantOverlay(Activity a) {
+        if (Build.VERSION.SDK_INT >= 23) open(a, new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + a.getPackageName())));
+    }
+
     public static void grantDnd(Activity a) { open(a, new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
 
     public static void grantInstall(Activity a) {
@@ -62,6 +67,7 @@ public final class Permissions {
         if (Build.VERSION.SDK_INT >= 23) row.add(R.string.pn_perm_dnd, () -> state(a, canDnd(a)), () -> grantDnd(a));
         if (Build.VERSION.SDK_INT >= 26) row.add(R.string.pn_perm_install, () -> state(a, canInstall(a)), () -> grantInstall(a));
         row.add(R.string.pn_perm_home, () -> state(a, isHome(a)), () -> requestHome(a));
+        if (Build.VERSION.SDK_INT >= 23) row.add(R.string.pn_perm_overlay, () -> state(a, canOverlay(a)), () -> grantOverlay(a));
         row.add(R.string.pn_perm_usage, () -> state(a, Recents.usageAllowed(a)), () -> open(a, new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
     }
 

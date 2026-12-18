@@ -99,6 +99,21 @@ public class SettingsActivity extends SettingsBase {
         choice(R.string.pn_d2_main, new String[]{getString(R.string.pn_d2_main_remote), getString(R.string.pn_d2_main_blank)}, new String[]{"remote", "blank"}, prefs::display2Main, prefs::display2Main);
         choice(R.string.pn_d2_companion, new String[]{getString(R.string.pn_d2_comp_info), getString(R.string.pn_d2_comp_blank)}, new String[]{"info", "blank"}, prefs::display2Companion, prefs::display2Companion);
         toggle(R.string.pn_d2_awake, prefs::display2Awake, prefs::display2Awake);
+        // which screen apps open on · apps to open by themselves when the screen connects
+        choice(R.string.pn_scr_setting, new String[]{getString(R.string.pn_scr_auto), getString(R.string.pn_scr_main), getString(R.string.pn_scr_second), getString(R.string.pn_scr_ask)},
+                new String[]{"auto", "main", "second", "ask"}, prefs::appScreen, prefs::appScreen);
+        note(getString(R.string.pn_scr_note));
+        {
+            android.content.pm.PackageManager pm = getPackageManager();
+            Intent li = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            java.util.List<android.content.pm.ResolveInfo> apps = pm.queryIntentActivities(li, 0);
+            java.util.Collections.sort(apps, (x, y) -> String.valueOf(x.loadLabel(pm)).compareToIgnoreCase(String.valueOf(y.loadLabel(pm))));
+            java.util.List<String> an = new java.util.ArrayList<>(), av = new java.util.ArrayList<>();
+            an.add(getString(R.string.pn_scr_none)); av.add("");
+            for (android.content.pm.ResolveInfo ri : apps) { if (getPackageName().equals(ri.activityInfo.packageName)) continue; an.add(String.valueOf(ri.loadLabel(pm))); av.add(ri.activityInfo.packageName); }
+            choice(R.string.pn_scr_tv_app, an.toArray(new String[0]), av.toArray(new String[0]), prefs::display2App, prefs::display2App);
+            choice(R.string.pn_scr_main_app, an.toArray(new String[0]), av.toArray(new String[0]), prefs::display2MainApp, prefs::display2MainApp);
+        }
         row(R.string.pn_d2_system, null, v -> { try { startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS)); } catch (Exception ignored) {} });
         note(getString(R.string.pn_d2_note));
 
@@ -140,6 +155,23 @@ public class SettingsActivity extends SettingsBase {
         toggle(R.string.pn_upd_auto, () -> Updater.auto(this), v -> Updater.auto(this, v));
         toggle(R.string.pn_upd_previews, () -> Updater.previews(this), v -> Updater.previews(this, v));
         link(R.string.pn_upd_all, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + Updater.REPO + "/releases")));
+
+        // ── 실험실 ──
+        header(R.string.pn_labs);
+        note(getString(R.string.pn_labs_warn));
+        int[][] labs = {{R.string.pn_lab_dnd, R.string.pn_lab_dnd_d}, {R.string.pn_lab_bright, R.string.pn_lab_bright_d},
+                {R.string.pn_lab_sustain, R.string.pn_lab_sustain_d}, {R.string.pn_lab_notouch, R.string.pn_lab_notouch_d},
+                {R.string.pn_lab_bubble, R.string.pn_lab_bubble_d}};
+        for (int i = 0; i < Labs.ALL.length; i++) {
+            final String id = Labs.ALL[i];
+            final int[] t = labs[i];
+            toggle(t[0], () -> Labs.on(this, id), v -> {
+                Labs.set(this, id, v);
+                if (v && Labs.DND.equals(id) && !Permissions.canDnd(this)) Permissions.grantDnd(this);   // needs Do Not Disturb access
+                if (v && Labs.BUBBLE.equals(id) && !Bubble.allowed(this)) Permissions.grantOverlay(this);   // needs "Display over other apps"
+            });
+            note(getString(t[1]));
+        }
 
         header(R.string.pn_set_about);
         note(getString(R.string.pn_about_text) + "\n\nv" + BuildConfig.VERSION_NAME);

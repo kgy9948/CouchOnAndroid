@@ -127,8 +127,8 @@ public class ControllersActivity extends SettingsBase implements InputManager.In
 
     static String brand(int vid) {
         switch (vid) {
-            case 0x045e: return "Microsoft Xbox";
-            case 0x054c: return "Sony PlayStation";
+            case 0x045e: return "Microsoft";
+            case 0x054c: return "Sony";
             case 0x057e: return "Nintendo";
             case 0x2dc8: return "8BitDo";
             case 0x0f0d: return "HORI";

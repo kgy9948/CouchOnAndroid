@@ -209,8 +209,8 @@ public abstract class SettingsBase extends Activity {
             t.setPadding(px(16), px(12), px(16), px(12));
             t.setFocusable(true);
             t.setClickable(true);
-            t.setOnClickListener(v -> showGroup(gi, false));
-            t.setOnFocusChangeListener((v, has) -> styleTab(gi));
+            t.setOnClickListener(v -> { com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.SELECT); showGroup(gi, false); });
+            t.setOnFocusChangeListener((v, has) -> { styleTab(gi); if (has) com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.MOVE); });
             LinearLayout.LayoutParams lp = wide ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(-2, -2);
             lp.setMargins(0, 0, wide ? 0 : px(6), px(wide ? 4 : 0));
             bar.addView(t, lp);

@@ -99,6 +99,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = new Prefs(this);
+        applyLockScreen();
         builtScale = prefs.uiScale();
         if (state == null && !"last".equals(prefs.bootMode())) prefs.launcherMode(prefs.bootMode());
         com.namulabs.playnow.ui.Motion.init(this, prefs.motion());
@@ -265,11 +266,13 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
 
     @Override protected void onStart() {
         super.onStart();
+        Bubble.hide(this);
         if (droid != null) droid.start();
     }
 
     @Override protected void onResume() {
         super.onResume();
+        applyLockScreen();
         if (prefs.uiScale() != builtScale) { recreate(); return; }   // UI scale changed in settings
         root.post(this::checkLetterbox);
         Orient.enter(this, prefs.orient(prefs.launcherMode()));
@@ -312,6 +315,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         super.onStop();
         if (droid != null) droid.stop();
         if (!openingOwn) away = true;
+        Bubble.show(this);   // 🧪 floating PlayNow button over other apps
     }
 
     @Override protected void onDestroy() {
@@ -324,6 +328,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     // ── Home button ──
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (intent.getBooleanExtra(Bubble.EXTRA_QUICK, false)) { main.post(this::openQuickMenu); return; }   // from the floating button
         if (!Intent.ACTION_MAIN.equals(intent.getAction()) || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
         if (dialog != null && dialog.isShowing()) dialog.dismiss();
         if (droid != null) { quickMenu.hide(); droid.onHomePressed(); return; }
@@ -380,6 +385,11 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             boolean inCombo = false, all = combo.length > 0;
             for (int k : combo) { if (k == code) inCombo = true; if (!held.contains(k)) all = false; }
             if (inCombo && all) { held.clear(); toggleMode(); return true; }
+            // the side (quick) menu shortcut chosen in Launcher settings (Start still opens it too)
+            int[] qc = quickComboKeys(prefs.quickCombo());
+            boolean qIn = false, qAll = qc.length > 0;
+            for (int k : qc) { if (k == code) qIn = true; if (!held.contains(k)) qAll = false; }
+            if (qIn && qAll) { held.clear(); if (quickMenu.showing()) quickMenu.hide(); else openQuickMenu(); return true; }
         }
         if (droid != null && !quickMenu.showing() && droid.onKey(ev)) return true;
         if (droid != null && (code == KeyEvent.KEYCODE_BUTTON_START || code == KeyEvent.KEYCODE_MENU)) { if (first) openQuickMenu(); return true; }
@@ -576,7 +586,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                 }
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
                 Intent fi = i;
-                playLaunch(t, () -> { if (safeStart(fi)) launched(t, t.pkg); });
+                withScreen(t.pkg, display -> playLaunch(t, () -> { if (safeStart(fi, display)) launched(t, t.pkg); }));
                 break;
             }
             case ROM:
@@ -619,9 +629,65 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         Recents.track(this, pkg);
     }
 
+    // ── Which screen an app opens on ──
+    interface OnScreen { void go(int displayId); }
+
+    /** The other screen: the TV / second display PlayNow uses, else the first presentation display (-1 = none). */
+    /** Over the lock screen (setting): the home shows without unlocking; opening another app asks to unlock first. */
+    void applyLockScreen() {
+        if (android.os.Build.VERSION.SDK_INT >= 27) setShowWhenLocked(prefs.showOnLock());
+        else if (prefs.showOnLock()) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+    }
+
+    int otherDisplayId() {
+        if (second != null) return second.getDisplay().getDisplayId();
+        if (displays != null) for (Display d : displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION))
+            if (d.getDisplayId() != Display.DEFAULT_DISPLAY) return d.getDisplayId();
+        return -1;
+    }
+
+    /** Decide the screen (per-app choice › setting; auto = the TV when the home is on the TV, else this screen), asking when set to. */
+    void withScreen(String pkg, OnScreen go) {
+        int other = otherDisplayId();
+        if (other < 0 || android.os.Build.VERSION.SDK_INT < 26) { go.go(-1); return; }
+        String c = prefs.appScreenFor(pkg);
+        if (c.isEmpty()) c = prefs.appScreen();
+        if ("auto".equals(c)) c = second != null && second.isTv() ? "second" : "main";
+        if ("second".equals(c)) { go.go(other); return; }
+        if (!"ask".equals(c)) { go.go(-1); return; }
+        String otherName = second != null ? second.getDisplay().getName() : getString(R.string.pn_scr_second);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(R.string.pn_scr_ask_title)
+                .setItems(new String[]{getString(R.string.pn_scr_main), getString(R.string.pn_scr_second) + "  ·  " + otherName},
+                        (d, w) -> go.go(w == 0 ? -1 : other)).show();
+    }
+
+    private boolean safeStart(Intent i, int displayId) {
+        if (displayId < 0 || android.os.Build.VERSION.SDK_INT < 26) return safeStart(i);
+        try {
+            android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+            o.setLaunchDisplayId(displayId);
+            startActivity(i, o.toBundle());
+            return true;
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.pn_scr_failed, Toast.LENGTH_SHORT).show();
+            return safeStart(i);   // fall back to this screen
+        }
+    }
+
+    /** When the second screen / TV connects: open the chosen apps on it and on this screen. */
+    private void autoOpenOnConnect() {
+        int other = otherDisplayId();
+        if (other < 0) return;
+        String tvApp = prefs.display2App(), mainApp = prefs.display2MainApp();
+        if (!tvApp.isEmpty()) { Intent i = getPackageManager().getLaunchIntentForPackage(tvApp); if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); safeStart(i, other); } }
+        if (!mainApp.isEmpty()) { Intent i = getPackageManager().getLaunchIntentForPackage(mainApp); if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); main.postDelayed(() -> safeStart(i, -1), 600); } }
+    }
+
     private boolean safeStart(Intent i) {
         try { startActivity(i); return true; }
         catch (ActivityNotFoundException | SecurityException e) {
+            com.namulabs.playnow.ui.Sfx.play(com.namulabs.playnow.ui.Sfx.ERROR);
             Toast.makeText(this, R.string.pn_no_emulator, Toast.LENGTH_SHORT).show();
             return false;
         }
@@ -876,6 +942,16 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                 break;
             case APP: case GAME: case EMULATOR:
                 add(labels, acts, getString(R.string.pn_open), () -> open(t));
+                if (otherDisplayId() >= 0 && android.os.Build.VERSION.SDK_INT >= 26) {
+                    String pk = t.pkg;
+                    add(labels, acts, getString(R.string.pn_scr_open_main), () -> launchOn(t, -1));
+                    add(labels, acts, getString(R.string.pn_scr_open_second), () -> launchOn(t, otherDisplayId()));
+                    String cur = prefs.appScreenFor(pk);
+                    add(labels, acts, getString(R.string.pn_scr_this_app, getString(cur.isEmpty() ? R.string.pn_scr_follow : "main".equals(cur) ? R.string.pn_scr_main : R.string.pn_scr_second)), () ->
+                            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(t.title)
+                                    .setItems(new String[]{getString(R.string.pn_scr_follow), getString(R.string.pn_scr_main), getString(R.string.pn_scr_second)},
+                                            (d, w) -> prefs.appScreenFor(pk, w == 0 ? "" : w == 1 ? "main" : "second")).show());
+                }
                 break;
             default:
                 open(t);
@@ -969,6 +1045,27 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     }
 
     // ── Second display ──
+    private static int[] quickComboKeys(String c) {
+        switch (c) {
+            case "select": return new int[]{KeyEvent.KEYCODE_BUTTON_SELECT};
+            case "l3": return new int[]{KeyEvent.KEYCODE_BUTTON_THUMBL};
+            case "r3": return new int[]{KeyEvent.KEYCODE_BUTTON_THUMBR};
+            case "selstart": return new int[]{KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_START};
+            case "lbrb": return new int[]{KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1};
+            default: return new int[0];
+        }
+    }
+
+    private int lastOther = -1;
+
+    /** Open an app on a given screen right away (tile menu). */
+    private void launchOn(Tile t, int displayId) {
+        Intent i = t.component != null ? new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(t.component) : getPackageManager().getLaunchIntentForPackage(t.pkg);
+        if (i == null) return;
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        playLaunch(t, () -> { if (safeStart(i, displayId)) launched(t, t.pkg); });
+    }
+
     private void refreshDisplays() {
         String pref = prefs.displayRole();
         Display target = null;
@@ -997,6 +1094,9 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         }
         boolean isTv = second != null && second.isTv();
         if (isTv != wasTv) buildSkin();
+        int nowOther = otherDisplayId();
+        if (nowOther >= 0 && lastOther != nowOther) autoOpenOnConnect();   // just connected
+        lastOther = nowOther;
     }
 
     /** Host for the TV copy of the home: same data, larger layout. */
