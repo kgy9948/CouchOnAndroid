@@ -799,7 +799,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 .setEnableSops(prefConfig.enableSops)
                 .enableLocalAudioPlayback(prefConfig.playHostAudio)
                 .setMaxPacketSize(1392)
-                .setRemoteConfiguration(StreamConfiguration.STREAM_CFG_AUTO) // NvConnection will perform LAN and VPN detection
+                // PlayNow: through the P2P tunnel (127.80.0.x) it is an internet stream → smaller packets, remote settings
+                .setRemoteConfiguration(com.namulabs.playnow.p2p.P2p.isTunnel(host) ? StreamConfiguration.STREAM_CFG_REMOTE : StreamConfiguration.STREAM_CFG_AUTO) // NvConnection will perform LAN and VPN detection
                 .setSupportedVideoFormats(supportedVideoFormats)
                 .setAttachedGamepadMask(gamepadMask)
                 .setClientRefreshRateX100((int)(displayRefreshRate * 100))
@@ -3695,6 +3696,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 connected = true;
                 connecting = false;
                 updatePipAutoEnter();
+                com.namulabs.playnow.p2p.P2pUi.streamStarted(Game.this, host);
 
                 // Hide the mouse cursor now after a short delay.
                 // Doing it before dismissing the spinner seems to be undone

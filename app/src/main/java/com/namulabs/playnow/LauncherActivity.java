@@ -1032,6 +1032,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                     });
                 }
                 if (pc.runningGameId != 0) add(labels, acts, getString(R.string.pn_quit_app), () -> quit(pc));
+                add(labels, acts, getString(R.string.p2p_menu), () -> startActivity(new Intent(this, com.namulabs.playnow.p2p.P2pActivity.class).putExtra(com.namulabs.playnow.p2p.P2pActivity.EXTRA_UUID, pc.uuid)));
                 add(labels, acts, getString(R.string.pn_stream_settings), () -> setting("set:stream"));
                 add(labels, acts, getString(R.string.pn_remove_pc), () -> {
                     ComputerManagerService.ComputerManagerBinder b = catalog.stream.binder();

@@ -695,7 +695,8 @@ public class ComputerManagerService extends Service {
             ipv6Info.interrupt();
         }
 
-        return null;
+        // PlayNow: away from home → Tailscale / UPnP outside address / P2P tunnel (only for PCs set up for it)
+        return com.namulabs.playnow.p2p.P2p.fallbackPoll(this, details, a -> tryPollIp(details, a));
     }
 
     private boolean pollComputer(ComputerDetails details) throws InterruptedException {

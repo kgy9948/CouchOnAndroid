@@ -140,6 +140,11 @@ public class StreamSettingsActivity extends SettingsBase {
         toggle(R.string.pn_ss_latency_toast, () -> sp.getBoolean("checkbox_enable_post_stream_toast", false), v -> bool("checkbox_enable_post_stream_toast", v));
         note(getString(R.string.pn_ss_host_note));
 
+        // ---- Away from home (built-in VPN · P2P)
+        header(R.string.p2p_header);
+        note(getString(R.string.p2p_intro));
+        link(R.string.p2p_title, new Intent(this, com.namulabs.playnow.p2p.P2pActivity.class));
+
         header(R.string.pn_set_stream_advanced);
         link(R.string.pn_set_stream_advanced, new Intent(this, StreamSettings.class));
     }

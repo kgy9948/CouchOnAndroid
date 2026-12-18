@@ -3,6 +3,38 @@
 이전 버전(0.7.1 까지)의 변경 내역은 [GitHub Releases](https://github.com/kgy9948/PlayNowAndroid/releases) 에 있습니다.
 Earlier versions (up to 0.7.1) are described in [GitHub Releases](https://github.com/kgy9948/PlayNowAndroid/releases).
 
+## 0.8.0
+
+### 새 기능
+- **밖에서 연결 (자체 VPN · P2P)**: 집 밖에서도 PlayNow Host 가 있는 PC 로 스트리밍합니다. PC 의 평소 주소가 답하지 않으면 이 순서로 자동 시도합니다: **PC 의 Tailscale 주소 → UPnP 가 켜져 있으면 공유기 바깥 주소 → 자체 P2P 터널**.
+  - P2P 터널: 포트 열기 · 계정 · 중계 서버 없이 양쪽 공유기에 구멍을 뚫어 (STUN · 같은 망 · IPv6 후보) 직접 연결하고, 짝짓기 · 정보 (HTTPS · HTTP) · RTSP 는 다시 보내기가 있는 믿을 수 있는 흐름으로, 영상 · 소리 · 조작 (UDP) 은 다시 보내지 않고 그대로 (지연 최소) AES-256-GCM 으로 암호화해 나릅니다. Moonlight 는 폰 안의 터널 주소(127.80.0.x)에 그대로 연결합니다 — 스트리밍 코드는 그대로.
+  - 연결 신호는 공개 MQTT 서버(broker.emqx.io, 안 되면 broker.hivemq.com)로 주고받지만 연결 코드에서 만든 키로 봉해서 서버는 내용을 볼 수 없습니다.
+  - **내 PC 찾기**: PC 의 PlayNow 가 이름 · Tailscale 주소 · (UPnP 가 켜져 있으면) 바깥 주소 · NAT 종류를 봉해서 남겨 둡니다. CGNAT · 이중 NAT 로 UPnP 직접 연결이 불가능하면 그렇게 알려 줍니다.
+- **설정**: PC 길게 누르기 › '밖에서 연결 (P2P)…' 또는 스트리밍 설정 › 밖에서 연결. PC 마다 연결 코드 입력 · 켜기/끄기 (켤 때 경고) · 내 PC 찾기 · 지금 경로 · **터널 시험 · 속도 측정**.
+  - PC 화면의 QR 코드를 폰 카메라로 찍으면 PlayNow 가 열려 코드를 해당 PC 에 연결합니다 (playnow://p2p).
+- **경로 표시**: PC 목록에 '연결 가능 · P2P 터널 / Tailscale / 인터넷 (UPnP)' 처럼 집 밖 경로를 보여 주고, 스트리밍을 시작할 때 어떤 경로로 연결됐는지 알려 줍니다. 터널로 연결하면 인터넷용 설정 (작은 패킷) 으로 스트리밍합니다.
+
+### 알아 둘 것
+- PC 쪽 PlayNow 1.13.0 이상에서 '밖에서 연결 (P2P)' 을 켜야 합니다 (기본 꺼짐). PC 는 먼저 같은 Wi-Fi 에서 짝지어 두세요 — 터널 너머에서도 PIN 짝짓기 · 기기 권한은 그대로입니다.
+- 중계(TURN) 서버가 없어 **양쪽 모두 대칭 NAT** (일부 LTE · 회사 · 학교망) 이면 연결되지 않습니다. 그럴 땐 Tailscale 이나 RemoteNow 를 쓰세요.
+- 연결 코드를 가진 사람은 누구나 Host 에 접속을 시도할 수 있습니다. 코드는 나만 갖고, 샜다면 PC 에서 새 코드를 만드세요.
+
+---
+
+### New
+- **Connect from outside (built-in VPN · P2P)**: stream from your PlayNow Host PC away from home. When the PC's usual address does not answer, PlayNow tries in order: **the PC's Tailscale address → the router's outside address when UPnP is on → its own P2P tunnel**.
+  - P2P tunnel: no port forwarding, account or relay server — it punches through both routers (STUN, same-network and IPv6 candidates) and carries pairing, info (HTTPS/HTTP) and RTSP as reliable streams with resends, and video, sound and controls (UDP) as they are, never resent (lowest latency), all encrypted with AES-256-GCM. Moonlight simply connects to the tunnel address on the phone (127.80.0.x); the streaming code is unchanged.
+  - Signalling goes through a public MQTT server (broker.emqx.io, falling back to broker.hivemq.com), sealed with a key from the connection code, so the server cannot read it.
+  - **Find my PC**: PlayNow on the PC leaves a sealed note with its name, Tailscale address, outside address (when UPnP is on) and NAT type, and says so when CGNAT / double NAT makes a direct UPnP connection impossible.
+- **Settings**: long-press the PC › "Connect from outside (P2P)…", or Streaming settings › Away from home. Per PC: connection code, on/off (with a warning), find my PC, the way in use, and **tunnel test & speed measurement**.
+  - Scanning the QR code on the PC with the phone camera opens PlayNow and links the code to that PC (playnow://p2p).
+- **Way shown**: the PC list shows away-from-home ways ("Online · P2P tunnel / Tailscale / Internet (UPnP)"), and stream start tells which way was used. Through the tunnel the stream uses internet settings (smaller packets).
+
+### Good to know
+- Needs PlayNow 1.13.0+ on the PC with "Connect from outside (P2P)" turned on (off by default). Pair the PC on the same Wi-Fi first — pairing (PIN) and device permissions still apply through the tunnel.
+- There is no relay (TURN) server: when **both sides are behind a symmetric NAT** (some mobile, office and school networks) it cannot connect. Use Tailscale or RemoteNow there.
+- Anyone with the connection code can try to reach the Host. Keep it to yourself; if it leaks, make a new one on the PC.
+
 ## 0.7.2
 
 ### 고친 것

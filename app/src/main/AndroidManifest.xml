@@ -196,6 +196,21 @@
             android:resizeableActivity="true"
             android:theme="@style/PlayNow.Settings"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout" />
+        <!-- PlayNow: away from home (built-in VPN · P2P). playnow://p2p?c=CODE = the QR code shown by PlayNow on the PC -->
+        <activity
+            android:name="com.namulabs.playnow.p2p.P2pActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:resizeableActivity="true"
+            android:theme="@style/PlayNow.Settings"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="playnow" android:host="p2p" />
+            </intent-filter>
+        </activity>
         <activity
             android:screenOrientation="sensorLandscape"
             android:name="com.namulabs.playnow.StreamSettingsActivity"

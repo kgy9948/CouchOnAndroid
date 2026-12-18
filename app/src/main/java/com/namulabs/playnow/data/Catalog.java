@@ -156,6 +156,7 @@ public final class Catalog implements StreamSource.Listener {
             pc.online = d.state == ComputerDetails.State.ONLINE;
             boolean paired = d.pairState == PairingManager.PairState.PAIRED;
             pc.subtitle = !pc.online ? ctx.getString(R.string.pn_pc_offline) : !paired ? ctx.getString(R.string.pn_pc_unpaired) : ctx.getString(R.string.pn_pc_online);
+            if (pc.online) { String way = com.namulabs.playnow.p2p.P2pUi.pathShort(ctx, d); if (way != null) pc.subtitle += " · " + way; }
             if (d.playNowHost) pc.badge = "PlayNow";
             pc.lastUsed = library.lastUsed(pc.id);
             pcTiles.add(pc);
