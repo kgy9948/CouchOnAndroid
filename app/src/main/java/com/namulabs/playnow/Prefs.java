@@ -65,7 +65,7 @@ public final class Prefs {
     public void homeMusic(boolean v) { sp.edit().putBoolean("home_music", v).apply(); }
     public String homeMusicTrack() { return sp.getString("home_music_track", "glass"); }
     public void homeMusicTrack(String v) { sp.edit().putString("home_music_track", v).apply(); }
-    public int homeMusicVolume() { return sp.getInt("home_music_vol", 35); }
+    public int homeMusicVolume() { return sp.getInt("home_music_vol", 20); }
     public void homeMusicVolume(int v) { sp.edit().putInt("home_music_vol", v).apply(); }
     public void sfx(boolean v) { sp.edit().putBoolean("sfx", v).apply(); }
     public int sfxVolume() { return sp.getInt("sfx_volume", 70); }
