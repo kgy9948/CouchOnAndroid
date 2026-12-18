@@ -278,6 +278,29 @@ public final class Catalog implements StreamSource.Listener {
             for (Tile t : apps) if (t.pkg != null && (t.pkg.startsWith("com.namulabs.") || t.pkg.startsWith("com.namu.")) && !t.pkg.startsWith(ctx.getPackageName())) now.tiles.add(t);
             put(now);
         }
+        // 가상화 · PC and 원격 tabs: only when something of that kind is installed
+        Section virt = new Section("virt", ctx.getString(R.string.pn_sec_virt), 'M');
+        Section remote = new Section("remote", ctx.getString(R.string.pn_sec_remote), 'L');
+        for (Tile t : apps) {
+            String g = AppSource.groupOf(t.pkg, t.title);
+            if ("virt".equals(g)) virt.tiles.add(t); else if ("remote".equals(g)) remote.tiles.add(t);
+        }
+        // App shortcuts (games / VMs / hosts made inside those apps): the apps' own shortcuts and the ones pinned to PlayNow
+        List<Tile> pinned = new ArrayList<>();
+        for (Tile sc : Shortcuts.load(ctx, apps)) {
+            byId.put(sc.id, sc);
+            sc.lastUsed = library.lastUsed(sc.id);
+            String g = AppSource.groupOf(sc.pkg, null);
+            boolean emuApp = AppSource.isEmulator(sc.pkg);
+            if ("virt".equals(g)) virt.tiles.add(sc); else if ("remote".equals(g)) remote.tiles.add(sc); else if (emuApp) emu.tiles.add(emu.tiles.size() - 1, sc);
+            if (sc.badge != null && sc.badge.equals("PIN")) pinned.add(sc);
+        }
+        sections.remove("virt"); sections.remove("remote");
+        if (!virt.tiles.isEmpty()) put(virt);
+        if (!remote.tiles.isEmpty()) put(remote);
+        // shortcuts pinned to PlayNow ("홈 화면에 추가" from any app) also show in Collections
+        for (Tile t : pinned) if (!col.tiles.contains(t)) col.tiles.add(t);
+
         // Categories the user pinned to the top menu (each a collection)
         for (String k : new ArrayList<>(sections.keySet())) if (k.startsWith("col:")) sections.remove(k);
         for (String name : prefs.pinnedCategories()) {

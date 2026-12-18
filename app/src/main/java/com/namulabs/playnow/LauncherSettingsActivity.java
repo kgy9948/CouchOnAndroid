@@ -35,6 +35,8 @@ public class LauncherSettingsActivity extends SettingsBase {
             case "emu": return getString(R.string.pn_sec_emu);
             case "collections": return getString(R.string.pn_sec_collections);
             case "now": return getString(R.string.pn_sec_now);
+            case "virt": return getString(R.string.pn_sec_virt);
+            case "remote": return getString(R.string.pn_sec_remote);
             case "settings": return getString(R.string.pn_sec_settings);
             default: return id.startsWith("col:") ? id.substring(4) : id;
         }

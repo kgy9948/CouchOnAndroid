@@ -41,6 +41,7 @@ import com.namulabs.playnow.data.AppSource;
 import com.namulabs.playnow.data.Catalog;
 import com.namulabs.playnow.data.Library;
 import com.namulabs.playnow.data.RomSource;
+import com.namulabs.playnow.data.Shortcuts;
 import com.namulabs.playnow.model.Section;
 import com.namulabs.playnow.model.Tile;
 import com.namulabs.playnow.skins.Skin;
@@ -679,6 +680,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     @Override public void open(Tile t) {
         switch (t.kind) {
             case APP: case GAME: case EMULATOR: {
+                if (t.shortcutId != null) { playLaunch(t, () -> { if (Shortcuts.start(this, t)) launched(t, t.pkg); }); break; }
                 Intent i;
                 if (t.component != null) {
                     i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(t.component);
@@ -1073,6 +1075,8 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
                 prefs.hidden(h);
                 catalog.reloadApps();
             });
+            if (t.shortcutId != null && "PIN".equals(t.badge))
+                add(labels, acts, getString(R.string.pn_sc_remove), () -> { Shortcuts.unpin(this, t); catalog.rebuild(); });
             add(labels, acts, getString(R.string.pn_app_info), () -> safeStart(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + t.pkg))));
             add(labels, acts, getString(R.string.pn_uninstall), () -> safeStart(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + t.pkg))));
         }

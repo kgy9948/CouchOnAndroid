@@ -783,4 +783,9 @@
     <string name="pn_lab_understood">이해했고 켭니다</string>
     <string name="pn_lab_restore">모두 되돌리기</string>
     <string name="pn_lab_restore_msg">실험실이 바꿔 둔 안드로이드 설정을 저장해 둔 원래 값으로 돌리고, 시스템을 건드리는 실험 기능을 끕니다.</string>
+    <string name="pn_sec_virt">가상화 · PC</string>
+    <string name="pn_sec_remote">원격</string>
+    <string name="pn_sc_added">바로 가기 추가: %1$s</string>
+    <string name="pn_sc_failed">바로 가기를 열지 못했습니다</string>
+    <string name="pn_sc_remove">바로 가기 지우기</string>
 </resources>

@@ -78,6 +78,13 @@
             android:exported="true">
         </provider>
         <receiver android:name=".StartExternalDisplayControlReceiver" />
+        <!-- "Add to home screen" from other apps while PlayNow is the home app -->
+        <activity android:name="com.namulabs.playnow.PinShortcutActivity" android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+            </intent-filter>
+        </activity>
         <receiver android:name="com.namulabs.playnow.BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

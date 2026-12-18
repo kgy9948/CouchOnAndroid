@@ -34,6 +34,7 @@ public class Tile {
     public ComputerDetails pc;
     public NvApp nvApp;
     public Runnable action;
+    public String shortcutId;     // an app shortcut (LauncherApps): opened with startShortcut
 
     public Tile(Kind kind, String id, String title) {
         this.kind = kind;

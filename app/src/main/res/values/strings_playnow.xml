@@ -789,4 +789,9 @@
     <string name="pn_lab_understood">I understand, turn it on</string>
     <string name="pn_lab_restore">Restore all</string>
     <string name="pn_lab_restore_msg">Puts the Android settings Labs changed back to their saved values and turns off the labs that change the system.</string>
+    <string name="pn_sec_virt">PC · Virtual</string>
+    <string name="pn_sec_remote">Remote</string>
+    <string name="pn_sc_added">Shortcut added: %1$s</string>
+    <string name="pn_sc_failed">Could not open the shortcut</string>
+    <string name="pn_sc_remove">Remove shortcut</string>
 </resources>

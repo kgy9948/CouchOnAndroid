@@ -254,6 +254,8 @@ public final class Prefs {
     public java.util.List<String> allSectionIds(android.content.Context c) {
         java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(SECTION_IDS));
         if (hasLauncherNow(c)) l.add(l.size() - 1, "now");
+        l.add(l.indexOf("collections"), "virt");     // shown only when such apps are installed (Catalog leaves them out otherwise)
+        l.add(l.indexOf("collections"), "remote");
         for (String n : pinnedCategories()) l.add(l.size() - 1, "col:" + n);
         return l;
     }
