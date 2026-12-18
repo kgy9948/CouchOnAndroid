@@ -770,4 +770,17 @@
     <string name="pn_music_pads">부드러운 패드</string>
     <string name="pn_music_piano">잔잔한 피아노</string>
     <string name="pn_music_note">Play 모드 홈을 보는 동안 잔잔한 음악이 나옵니다. 앱 · 스트리밍 · 설정으로 가면 천천히 멈추고, 다른 앱이 음악을 틀고 있으면 시작하지 않습니다. 미디어 음량을 따릅니다.</string>
+    <string name="pn_lab_noanim">🧪 스트리밍 중 시스템 애니메이션 끄기</string>
+    <string name="pn_lab_noanim_d">스트리밍하는 동안 안드로이드 창 · 전환 애니메이션을 꺼서 메뉴 · 키보드가 바로 뜸. 끝나면 원래대로. 한 번 adb 권한 필요</string>
+    <string name="pn_lab_noanim_warn">바꾸는 것: 안드로이드 설정 Global 의 animator_duration_scale · transition_animation_scale · window_animation_scale (개발자 옵션의 애니메이션 배율) 을 0 으로.\n\n생길 수 있는 문제: 스트리밍하는 동안 다른 앱 화면도 애니메이션 없이 바뀝니다. 앱이 비정상 종료되면 다음에 PlayNow 를 열 때 원래대로 돌립니다.\n\n되돌리기: 스트리밍이 끝나면 저장해 둔 원래 값으로. 이 기능을 끄거나 실험실 › 모두 되돌리기.</string>
+    <string name="pn_lab_noscan">🧪 스트리밍 중 백그라운드 Wi-Fi · 블루투스 스캔 끄기</string>
+    <string name="pn_lab_noscan_d">스트리밍하는 동안 위치용 백그라운드 스캔을 멈춰 Wi-Fi 지연이 튀는 것을 줄임. 끝나면 원래대로. 한 번 adb 권한 필요</string>
+    <string name="pn_lab_noscan_warn">바꾸는 것: 안드로이드 설정 Global 의 wifi_scan_always_enabled · ble_scan_always_enabled (위치 › Wi-Fi 검색 · 블루투스 검색) 을 0 으로.\n\n생길 수 있는 문제: 스트리밍하는 동안 위치 정확도가 조금 떨어지고, 근처 기기 찾기가 늦어질 수 있습니다.\n\n되돌리기: 스트리밍이 끝나면 저장해 둔 원래 값으로. 이 기능을 끄거나 실험실 › 모두 되돌리기.</string>
+    <string name="pn_lab_wifill">🧪 스트리밍 중 Wi-Fi 저지연 모드</string>
+    <string name="pn_lab_wifill_d">스트리밍하는 동안 Wi-Fi 를 저지연 · 고성능으로 잡아 둠 (절전 끔). 배터리를 조금 더 씀</string>
+    <string name="pn_lab_need_adb">이 기능은 안드로이드 보안 설정을 바꾸는 권한이 필요합니다. PC 에 폰을 USB 로 연결하고 아래 명령을 한 번 실행하세요 (명령을 복사해 둡니다).</string>
+    <string name="pn_lab_copy_adb">명령 복사</string>
+    <string name="pn_lab_understood">이해했고 켭니다</string>
+    <string name="pn_lab_restore">모두 되돌리기</string>
+    <string name="pn_lab_restore_msg">실험실이 바꿔 둔 안드로이드 설정을 저장해 둔 원래 값으로 돌리고, 시스템을 건드리는 실험 기능을 끕니다.</string>
 </resources>

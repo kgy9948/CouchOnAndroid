@@ -33,6 +33,24 @@ public class SettingsActivity extends SettingsBase {
         getWindow().getDecorView().postDelayed(musicOff, 6000);
     }
 
+    /** A lab that changes Android system settings: say what changes, the risks and how to undo; needs WRITE_SECURE_SETTINGS */
+    private void warnSystemLab(String id, int title) {
+        String msg = getString(Labs.NOANIM.equals(id) ? R.string.pn_lab_noanim_warn : R.string.pn_lab_noscan_warn);
+        boolean can = Labs.canWriteSecure(this);
+        if (!can) msg += "\n\n" + getString(R.string.pn_lab_need_adb) + "\n" + Labs.ADB_GRANT;
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("⚠ " + getString(title)).setMessage(msg)
+                .setNegativeButton(R.string.pn_cancel, (d, w) -> refresh())
+                .setOnCancelListener(d -> refresh());
+        if (can) b.setPositiveButton(R.string.pn_lab_understood, (d, w) -> { Labs.set(this, id, true); refresh(); });
+        else b.setPositiveButton(R.string.pn_lab_copy_adb, (d, w) -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("adb", Labs.ADB_GRANT));
+            refresh();
+        });
+        b.show();
+    }
+
     @Override protected void build() {
         catalog = new Catalog(this);
 
@@ -213,17 +231,24 @@ public class SettingsActivity extends SettingsBase {
         note(getString(R.string.pn_labs_warn));
         int[][] labs = {{R.string.pn_lab_dnd, R.string.pn_lab_dnd_d}, {R.string.pn_lab_bright, R.string.pn_lab_bright_d},
                 {R.string.pn_lab_sustain, R.string.pn_lab_sustain_d}, {R.string.pn_lab_notouch, R.string.pn_lab_notouch_d},
-                {R.string.pn_lab_bubble, R.string.pn_lab_bubble_d}};
+                {R.string.pn_lab_bubble, R.string.pn_lab_bubble_d},
+                {R.string.pn_lab_noanim, R.string.pn_lab_noanim_d}, {R.string.pn_lab_noscan, R.string.pn_lab_noscan_d},
+                {R.string.pn_lab_wifill, R.string.pn_lab_wifill_d}};
         for (int i = 0; i < Labs.ALL.length; i++) {
             final String id = Labs.ALL[i];
             final int[] t = labs[i];
             toggle(t[0], () -> Labs.on(this, id), v -> {
+                if (v && Labs.system(id)) { warnSystemLab(id, t[0]); return; }   // warn first; turned on only after "I understand"
                 Labs.set(this, id, v);
                 if (v && Labs.DND.equals(id) && !Permissions.canDnd(this)) Permissions.grantDnd(this);   // needs Do Not Disturb access
                 if (v && Labs.BUBBLE.equals(id) && !Bubble.allowed(this)) Permissions.grantOverlay(this);   // needs "Display over other apps"
             });
             note(getString(t[1]));
         }
+        row(getString(R.string.pn_lab_restore), null, v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.pn_lab_restore).setMessage(R.string.pn_lab_restore_msg)
+                .setPositiveButton(R.string.pn_lab_restore, (d, w) -> { Labs.restoreAll(this); refresh(); })
+                .setNegativeButton(R.string.pn_cancel, null).show());
 
         header(R.string.pn_set_about);
         note(getString(R.string.pn_about_text) + "\n\nv" + BuildConfig.VERSION_NAME);

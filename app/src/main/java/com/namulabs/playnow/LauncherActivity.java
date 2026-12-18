@@ -140,6 +140,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = new Prefs(this);
+        Labs.recover(this);   // a stream that crashed may have left system values changed by Labs
         applyLockScreen();
         builtScale = prefs.uiScale();
         if (state == null && !"last".equals(prefs.bootMode())) prefs.launcherMode(prefs.bootMode());

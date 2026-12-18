@@ -776,4 +776,17 @@
     <string name="pn_music_pads">Soft pads</string>
     <string name="pn_music_piano">Calm piano</string>
     <string name="pn_music_note">Quiet music plays while the Play mode home is showing. It fades out when an app, a stream or settings open, and does not start while another app is playing music. Follows the media volume.</string>
+    <string name="pn_lab_noanim">🧪 System animations off while streaming</string>
+    <string name="pn_lab_noanim_d">Turns Android window and transition animations off while streaming so menus and the keyboard appear at once; back afterwards. Needs a one-time adb permission</string>
+    <string name="pn_lab_noanim_warn">Changes: the Android Global settings animator_duration_scale, transition_animation_scale and window_animation_scale (developer options animation scales) to 0.\n\nPossible problems: while streaming, other apps switch screens without animation too. If the app closes unexpectedly, the next time PlayNow opens it puts them back.\n\nUndo: when the stream ends the saved values come back. Turn this off or use Labs › Restore all.</string>
+    <string name="pn_lab_noscan">🧪 Background Wi-Fi / Bluetooth scanning off while streaming</string>
+    <string name="pn_lab_noscan_d">Pauses location background scans while streaming to cut Wi-Fi latency spikes; back afterwards. Needs a one-time adb permission</string>
+    <string name="pn_lab_noscan_warn">Changes: the Android Global settings wifi_scan_always_enabled and ble_scan_always_enabled (Location › Wi-Fi scanning, Bluetooth scanning) to 0.\n\nPossible problems: while streaming, location may be a little less accurate and finding nearby devices may be slower.\n\nUndo: when the stream ends the saved values come back. Turn this off or use Labs › Restore all.</string>
+    <string name="pn_lab_wifill">🧪 Wi-Fi low-latency mode while streaming</string>
+    <string name="pn_lab_wifill_d">Holds Wi-Fi in low-latency / high-performance mode while streaming (no power saving). Uses a little more battery</string>
+    <string name="pn_lab_need_adb">This needs the permission to change Android secure settings. Connect the phone to a PC over USB and run the command below once (it is copied for you).</string>
+    <string name="pn_lab_copy_adb">Copy command</string>
+    <string name="pn_lab_understood">I understand, turn it on</string>
+    <string name="pn_lab_restore">Restore all</string>
+    <string name="pn_lab_restore_msg">Puts the Android settings Labs changed back to their saved values and turns off the labs that change the system.</string>
 </resources>
