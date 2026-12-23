@@ -889,7 +889,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     private void wake(ComputerDetails pc) {
         if (pc.macAddress == null) { Toast.makeText(this, R.string.pn_pc_offline, Toast.LENGTH_SHORT).show(); return; }
         new Thread(() -> {
-            try { WakeOnLanSender.sendWolPacket(pc); runOnUiThread(() -> Toast.makeText(this, R.string.pn_wake_sent, Toast.LENGTH_LONG).show()); }
+            try { WakeOnLanSender.sendWolPacket(pc); runOnUiThread(() -> Toast.makeText(this, getString(R.string.pn_wake_sent, pc.name), Toast.LENGTH_LONG).show()); }
             catch (Exception e) { runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show()); }
         }).start();
     }
@@ -929,7 +929,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             final int m = msg;
             runOnUiThread(() -> {
                 if (d.isShowing()) d.dismiss();
-                Toast.makeText(this, m, Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(m, pc.name), Toast.LENGTH_LONG).show();
                 if (resumed) catalog.stream.start();
                 catalog.stream.refresh(pc.uuid);
             });

@@ -57,7 +57,7 @@ import java.util.Set;
  */
 public class StreamHomeActivity extends Activity implements StreamPcs.Ui, StreamPcCard.Actions {
     /** Address of the PC app and the other PlayNow downloads (shown on the empty screen) */
-    static final String SITE = "https://kgy9948.github.io/";
+    static final String SITE = "https://kgy9948.github.io/PlayNowStream/";
     private static final String STATE_PC = "open_pc";
 
     private final Handler main = new Handler(Looper.getMainLooper());
