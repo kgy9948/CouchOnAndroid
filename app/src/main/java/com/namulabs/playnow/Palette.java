@@ -58,6 +58,11 @@ public final class Palette {
                 p.accent = 0xFF3D9BF5; p.accent2 = 0xFF6BD0FF; p.focus = dark ? Color.WHITE : 0xFF1F6FD0;
                 break;
             default:
+                if (Edition.STREAM) {   // simple dark / simple light, PlayNow pink; the light one is deeper so text on white stays readable
+                    p.accent = dark ? 0xFFE84A9A : 0xFFD0307F; p.accent2 = dark ? 0xFFC2359A : 0xFFB02A8C;
+                    p.focus = dark ? Color.WHITE : 0xFFD0307F;
+                    if (!dark) { p.card2 = 0xFFE8EAF1; p.line = 0xFFDFE2EA; }
+                }
                 break;
         }
         return p;

@@ -811,4 +811,7 @@
     <!-- 0.9.0 editions: Compact (no launcher) uses these instead of the launcher wording -->
     <string name="pn_ls_title_app">Home screen settings</string>
     <string name="pn_about_text_app">PlayNow — game library and game streaming client by NAMU.LABS. Free software under GPL-3.0, based on Artemis (ClassicOldSong) and Moonlight (Moonlight Game Streaming Project). Source: github.com/kgy9948/PlayNowAndroid · kgy9948@naver.com · x.com/daenamu_Labs</string>
+    <!-- 0.10.0: PlayNow Stream -->
+    <string name="pn_ss_exdisplay">Stream on an external display (TV · monitor)</string>
+    <string name="pn_ss_exdisplay_note">With a display connected (HDMI · USB-C · cast), the stream shows there and this screen becomes a touch pad.</string>
 </resources>

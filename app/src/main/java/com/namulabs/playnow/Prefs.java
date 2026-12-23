@@ -43,7 +43,7 @@ public final class Prefs {
 
     public boolean fillScreen() { return sp.getBoolean("fill_screen", true); }
     public void fillScreen(boolean v) { sp.edit().putBoolean("fill_screen", v).apply(); }
-    public boolean hideStatusBar() { return sp.getBoolean("hide_status", true); }
+    public boolean hideStatusBar() { return sp.getBoolean("hide_status", !Edition.STREAM); }
     public void hideStatusBar(boolean v) { sp.edit().putBoolean("hide_status", v).apply(); }
     public boolean hideNavBar() { return sp.getBoolean("hide_nav", false); }
     public void hideNavBar(boolean v) { sp.edit().putBoolean("hide_nav", v).apply(); }
@@ -165,7 +165,7 @@ public final class Prefs {
     public void showOnLock(boolean v) { sp.edit().putBoolean("show_on_lock_v2", v).remove("show_on_lock").apply(); }
     public void bootMode(String v) { sp.edit().putString("boot_mode", v).apply(); }
     /** auto (follow the phone's rotation lock) / portrait / landscape / free (any way) / locked (stay as it is) */
-    public String orient(String mode) { return sp.getString("orient_" + mode, DROID.equals(mode) ? "auto" : "landscape"); }
+    public String orient(String mode) { return sp.getString("orient_" + mode, DROID.equals(mode) || Edition.STREAM ? "auto" : "landscape"); }
     public void orient(String mode, String v) { sp.edit().putString("orient_" + mode, v).apply(); }
     public int gridCols() { return sp.getInt("droid_cols", 4); }
     public void gridCols(int v) { sp.edit().putInt("droid_cols", v).apply(); }

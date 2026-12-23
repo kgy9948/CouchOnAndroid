@@ -34,12 +34,12 @@ public class StreamSettingsActivity extends SettingsBase {
 
         header(R.string.pn_ss_presets);
         row(R.string.pn_speed_title, null, v -> withPc((host, src) -> SpeedTest.show(this, host, src)));
-        row(R.string.pn_target_setting, null, v -> pickPc(pc -> PcLink.changeRemembered(this, pc.uuid, pc.name, null)));
+        if (!Edition.STREAM) row(R.string.pn_target_setting, null, v -> pickPc(pc -> PcLink.changeRemembered(this, pc.uuid, pc.name, null)));
         row(R.string.pn_ss_preset_battery, null, v -> preset("1280x720", "60", 10000, "auto", false));
         row(R.string.pn_ss_preset_balanced, null, v -> preset("1920x1080", "60", 20000, "auto", false));
         row(R.string.pn_ss_preset_quality, null, v -> preset(nat, String.valueOf(maxRefresh()), 60000, "auto", true));
         if (extremeOn()) row(R.string.pn_ss_extreme_undo, null, v -> undoExtreme());
-        else row(R.string.pn_ss_extreme, () -> getString(R.string.pn_ss_extreme_sub), v -> new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        else row(R.string.pn_ss_extreme, () -> getString(R.string.pn_ss_extreme_sub), v -> new android.app.AlertDialog.Builder(this, Edition.STREAM ? 0 : android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(R.string.pn_ss_extreme_title).setMessage(R.string.pn_ss_extreme_warn)
                 .setPositiveButton(R.string.pn_ss_extreme_go, (d, w) -> applyExtreme(nat)).setNegativeButton(android.R.string.cancel, null).show());
 
@@ -67,6 +67,10 @@ public class StreamSettingsActivity extends SettingsBase {
                 () -> sp.getString("list_video_scale_mode", "fit"), v -> str("list_video_scale_mode", v));
         toggle(R.string.pn_ss_fullscreen, () -> sp.getBoolean("checkbox_full_screen", true), v -> bool("checkbox_full_screen", v));
         note(getString(R.string.pn_ss_display_note));
+        if (Edition.STREAM) {   // Moonlight's own external display mode: the stream on the TV, this screen becomes a touch pad
+            toggle(R.string.pn_ss_exdisplay, () -> sp.getBoolean("checkbox_enable_fullexdisplay", false), v -> bool("checkbox_enable_fullexdisplay", v));
+            note(getString(R.string.pn_ss_exdisplay_note));
+        }
 
         // ---- Video quality
         header(R.string.pn_ss_video);
@@ -106,8 +110,8 @@ public class StreamSettingsActivity extends SettingsBase {
         choice(R.string.pn_ss_osc_opacity, new String[]{"30%", "50%", "70%", "90%", "100%"}, new String[]{"30", "50", "70", "90", "100"},
                 () -> String.valueOf(sp.getInt("seekbar_osc_opacity", 90)), v -> sp.edit().putInt("seekbar_osc_opacity", Integer.parseInt(v)).apply());
         toggle(R.string.pn_ss_osc_vibrate, () -> sp.getBoolean("checkbox_vibrate_osc", true), v -> bool("checkbox_vibrate_osc", v));
-        toggle(R.string.pn_pad_offer, prefs::padOffer, prefs::padOffer);
-        toggle(R.string.pn_now_toggle, prefs::nowControl, prefs::nowControl);
+        if (!Edition.STREAM) toggle(R.string.pn_pad_offer, prefs::padOffer, prefs::padOffer);
+        if (!Edition.STREAM) toggle(R.string.pn_now_toggle, prefs::nowControl, prefs::nowControl);
         note(getString(R.string.pn_ss_touchpad_note));
 
         // ---- Controllers and input

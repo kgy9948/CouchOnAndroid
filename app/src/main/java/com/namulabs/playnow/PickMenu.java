@@ -45,6 +45,8 @@ public class PickMenu {
     private final List<TextView> items = new ArrayList<>();
     private int sel;
     private OnPick onPick;
+    /** Space under the sheet for the navigation bar, when the container draws behind it */
+    public int bottomInset;
 
     public PickMenu(Activity act, Palette pal, String skin) {
         this.act = act;
@@ -126,7 +128,7 @@ public class PickMenu {
             case SHEET: {
                 bg.setColor(pal.card);
                 bg.setCornerRadii(new float[]{px(28), px(28), px(28), px(28), 0, 0, 0, 0});
-                box.setPadding(px(18), px(16), px(18), px(20));
+                box.setPadding(px(18), px(16), px(18), px(20) + bottomInset);
                 head.setTextSize(15); head.setTextColor(pal.sub); head.setPadding(px(22), 0, px(22), px(10));
                 flp = new FrameLayout.LayoutParams(Math.min(scrW, px(640)), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
                 break;

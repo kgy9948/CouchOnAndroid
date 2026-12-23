@@ -50,4 +50,5 @@
     <string name="p2p_link_match">This code belongs to %1$s. Use it to connect to this PC from outside?</string>
     <string name="p2p_link_nomatch">This code is for %1$s, which is not paired with this phone yet. Pair it on the same Wi-Fi first, then open the code again.</string>
     <string name="p2p_link_pick">Could not read the PC\'s note (is PlayNow running on the PC with P2P on?). Which PC is this code for?</string>
+    <string name="p2p_fail_broker">Could not reach the signalling servers that help the two devices find each other. Check this device\'s internet connection.</string>
 </resources>

@@ -12,8 +12,6 @@ import org.json.JSONObject;
 import java.net.InetAddress;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Built-in VPN (P2P) on the phone: per-PC connection code, "find my PC" (sealed retained note from PlayNow on the PC),
@@ -110,23 +108,17 @@ public final class P2p {
     }
 
     // ── find my PC ──
-    /** Read the PC's sealed note from the broker (retained). Blocking. */
+    /**
+     * Ask the PC for its sealed note ("who"); PlayNow versions that do not answer that still leave it on topic/pc
+     * (retained, where the broker keeps it). Null when nobody answers. Blocking.
+     */
     public static JSONObject fetchPresence(String code, int timeoutMs) throws Exception {
         byte[] secret = P2pCode.parse(code);
         if (secret == null) throw new Exception("bad code");
-        String topic = P2pCode.topic(secret) + "/pc";
-        byte[] key = P2pCode.sealKey(secret);
-        final String[] got = new String[1];
-        CountDownLatch done = new CountDownLatch(1);
-        try (Mqtt mq = Mqtt.connect((tp, msg) -> {
-            if (!tp.equals(topic) || msg.isEmpty()) return;
-            String t = P2pCode.open(key, msg);
-            if (t != null) { got[0] = t; done.countDown(); }
-        })) {
-            mq.subscribe(topic);
-            done.await(timeoutMs, TimeUnit.MILLISECONDS);
-        }
-        return got[0] == null ? null : new JSONObject(got[0]);
+        String topic = P2pCode.topic(secret), id = P2pCode.b64(P2pCode.rand(9));
+        String who = new JSONObject().put("t", "who").put("id", id).put("at", System.currentTimeMillis() / 1000).toString();
+        String note = Mqtt.ask(topic, P2pCode.sealKey(secret), java.util.Arrays.asList(topic + "/" + id, topic + "/pc"), who, timeoutMs);
+        return note == null ? null : new JSONObject(note);
     }
     /** Cached note (refreshed when older than 10 minutes if {@code refresh}). */
     public static JSONObject presence(Context c, String uuid, boolean refresh) {

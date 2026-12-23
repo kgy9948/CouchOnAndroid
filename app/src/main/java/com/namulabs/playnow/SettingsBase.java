@@ -36,6 +36,7 @@ public abstract class SettingsBase extends Activity {
     @Override protected void attachBaseContext(Context base) { super.attachBaseContext(Lang.wrap(base)); }
 
     @Override protected void onCreate(Bundle state) {
+        if (Edition.STREAM) setTheme(new Prefs(this).dark(this) ? com.limelight.R.style.PlayNow_Settings : com.limelight.R.style.PlayNow_Settings_Light);
         super.onCreate(state);
         prefs = new Prefs(this);
         com.namulabs.playnow.ui.Motion.init(this, prefs.motion());
@@ -59,7 +60,7 @@ public abstract class SettingsBase extends Activity {
         body = new LinearLayout(this);
         body.setBackgroundColor(pal.bg);
         body.addView(sv, new LinearLayout.LayoutParams(-1, -1));
-        if (prefs.buttonHints()) {   // button guide at the bottom
+        if (prefs.buttonHints() && (!Edition.STREAM || com.namulabs.playnow.ui.Bars.padConnected())) {   // button guide at the bottom
             LinearLayout outer = new LinearLayout(this);
             outer.setOrientation(LinearLayout.VERTICAL);
             outer.setBackgroundColor(pal.bg);
@@ -79,6 +80,11 @@ public abstract class SettingsBase extends Activity {
         if (state == null) com.namulabs.playnow.ui.Motion.screenIn(wrap);
         getWindow().setStatusBarColor(pal.bg);
         getWindow().setNavigationBarColor(pal.bg);
+        if (Edition.STREAM) sv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {   // bars and cut-out take some of the width
+            int w = Math.min(px(720), r - l);
+            if (r - l > 0 && list.getLayoutParams().width != w) list.post(() -> { list.getLayoutParams().width = w; list.requestLayout(); });
+        });
+        if (Edition.STREAM) com.namulabs.playnow.ui.Bars.normalApp(getWindow(), ((ViewGroup) findViewById(android.R.id.content)).getChildAt(0), dark);
         TextView title = new TextView(this);
         title.setText(titleRes());
         title.setTextSize(28);
@@ -272,7 +278,7 @@ public abstract class SettingsBase extends Activity {
         boolean sel = i == current, foc = t.hasFocus();
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(px(12));
-        d.setColor(sel ? pal.card2 : 0);
+        d.setColor(sel ? (Edition.STREAM ? pal.card : pal.card2) : 0);
         if (foc) d.setStroke(px(3), pal.focus);
         t.setBackground(d);
         t.setTextColor(sel ? pal.text : pal.sub);
@@ -294,7 +300,7 @@ public abstract class SettingsBase extends Activity {
             list.post(() -> { View f = com.namulabs.playnow.ui.KeyNav.firstFocusable(list); if (f != null) f.requestFocus(); });
         View p = (View) tab.getParent();
         if (p != null && p.getParent() instanceof android.widget.HorizontalScrollView)
-            ((android.widget.HorizontalScrollView) p.getParent()).smoothScrollTo(Math.max(0, tab.getLeft() - px(24)), 0);
+            tab.post(() -> ((android.widget.HorizontalScrollView) p.getParent()).smoothScrollTo(Math.max(0, tab.getLeft() - px(24)), 0));   // after layout: the tab has no place yet when the screen opens
     }
 
     // ── building blocks ──
@@ -318,6 +324,7 @@ public abstract class SettingsBase extends Activity {
         row.setPadding(px(16), px(14), px(16), px(14));
         row.setFocusable(true);
         row.setClickable(true);
+        if (Edition.STREAM && android.os.Build.VERSION.SDK_INT >= 26) row.setDefaultFocusHighlightEnabled(false);   // the ring is enough
         GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(px(14));
         d.setColor(pal.card);
@@ -342,6 +349,7 @@ public abstract class SettingsBase extends Activity {
         v.setTextColor(pal.sub);
         v.setGravity(Gravity.END);
         v.setPadding(px(12), 0, 0, 0);
+        if (Edition.STREAM) v.setMaxWidth(px(getResources().getConfiguration().screenWidthDp >= 640 ? 320 : 175));   // upright phones: a long value must leave room for the title
         row.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (value != null) {
             Runnable r = () -> v.setText(value.get());
@@ -355,7 +363,7 @@ public abstract class SettingsBase extends Activity {
     protected void row(int title, Getter value, View.OnClickListener click) { row(getString(title), value, click); }
 
     protected void link(int title, Intent i) {
-        row(getString(title) + "  ↗", null, v -> {
+        row(getString(title) + (Edition.STREAM && i.getComponent() != null ? "  ›" : "  ↗"), null, v -> {
             try { startActivity(i); } catch (Exception e) { Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show(); }
         });
     }
@@ -395,7 +403,7 @@ public abstract class SettingsBase extends Activity {
     }
 
     protected AlertDialog.Builder dialog() {
-        return new AlertDialog.Builder(this, dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
+        return new AlertDialog.Builder(this, Edition.STREAM ? 0 : dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
     }
 
     static String labelFor(String[] labels, String[] values, String v) {

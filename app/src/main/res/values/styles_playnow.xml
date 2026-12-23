@@ -10,6 +10,10 @@
     <style name="PlayNow.Settings" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:colorAccent">#FF5FA2</item>
     </style>
+    <!-- PlayNow Stream: light screens and dialogs -->
+    <style name="PlayNow.Settings.Light" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:colorAccent">#D0307F</item>
+    </style>
     <!-- Dialogs and the in-game menu while streaming: PlayNow's dark card instead of the system box -->
     <style name="PlayNow.Alert" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
         <item name="android:windowBackground">@drawable/pn_dialog_bg</item>

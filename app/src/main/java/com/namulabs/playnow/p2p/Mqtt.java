@@ -32,14 +32,48 @@ public final class Mqtt implements AutoCloseable {
     public String broker;
     private int pid = 1;
 
-    public static Mqtt connect(OnMessage cb) throws Exception {
-        Exception last = null;
+    /**
+     * Publish a sealed question on {@code topic} through every broker at once and return the first sealed answer that
+     * arrives on one of the {@code listen} topics, or null when nobody answered within {@code waitMs}. One broker may be
+     * down; when none can be reached this throws "no broker".
+     * (Brokers differ: broker.emqx.io stopped keeping retained messages, so a note left behind is not enough.)
+     */
+    public static String ask(String topic, byte[] key, java.util.List<String> listen, String question, long waitMs) throws Exception {
+        final java.util.concurrent.atomic.AtomicReference<String> got = new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicInteger failed = new java.util.concurrent.atomic.AtomicInteger();
+        final CountDownLatch answered = new CountDownLatch(1);          // an answer, or every broker is finished
+        final java.util.concurrent.atomic.AtomicInteger open = new java.util.concurrent.atomic.AtomicInteger(BROKERS.length);
+        final String sealed = P2pCode.seal(key, question);
+        final java.util.List<Mqtt> all = new java.util.ArrayList<>();
         for (String b : BROKERS) {
-            Mqtt m = new Mqtt();
-            m.onMessage = cb;
-            try { m.open(b); return m; } catch (Exception e) { last = e; m.close(); }
+            final Mqtt m = new Mqtt();
+            all.add(m);
+            m.onMessage = (tp, msg) -> {
+                if (msg.isEmpty() || !listen.contains(tp)) return;
+                String t = P2pCode.open(key, msg);
+                if (t != null && got.compareAndSet(null, t)) answered.countDown();
+            };
+            Thread th = new Thread(() -> {
+                try {
+                    m.open(b);
+                    for (String l : listen) m.subscribe(l);
+                    Thread.sleep(150);   // the SUBSCRIBE must land before the answer
+                    m.publish(topic, sealed, false);
+                    answered.await(waitMs, TimeUnit.MILLISECONDS);
+                } catch (Exception e) {
+                    failed.incrementAndGet();
+                } finally {
+                    m.close();
+                    if (open.decrementAndGet() == 0) answered.countDown();
+                }
+            }, "p2p-ask");
+            th.setDaemon(true);
+            th.start();
         }
-        throw last != null ? last : new Exception("no broker");
+        try { answered.await(waitMs + 12000, TimeUnit.MILLISECONDS); }
+        finally { for (Mqtt m : all) m.close(); }
+        if (got.get() == null && failed.get() == BROKERS.length) throw new Exception("no broker");
+        return got.get();
     }
 
     private void open(String url) throws Exception {
@@ -123,7 +157,7 @@ public final class Mqtt implements AutoCloseable {
     }
 
     @Override public void close() {
-        try { if (!closed && ws != null) { packet(0xE0, new byte[0]); ws.close(1000, ""); } } catch (Exception ignored) {}
+        try { if (ws != null) { if (!closed) packet(0xE0, new byte[0]); ws.close(1000, ""); } } catch (Exception ignored) {}   // also when it is closed before it finished opening
         closed = true;
         connack.countDown();
     }

@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -211,23 +210,15 @@ public final class Tunnel {
         myNat = natKind();
         String id = P2pCode.b64(P2pCode.rand(9));
         byte[] offerNonce = P2pCode.rand(16);
-        final String[] answer = new String[1];
-        CountDownLatch got = new CountDownLatch(1);
-        String replyTopic = topic + "/" + id;
-        try (Mqtt mq = Mqtt.connect((tp, msg) -> {
-            if (!tp.equals(replyTopic)) return;
-            String t = P2pCode.open(sk, msg);
-            if (t != null) { answer[0] = t; got.countDown(); }
-        })) {
-            mq.subscribe(replyTopic);
-            JSONObject o = new JSONObject();
-            o.put("t", "offer"); o.put("id", id); o.put("at", System.currentTimeMillis() / 1000); o.put("n", P2pCode.b64(offerNonce));
-            o.put("c", new JSONArray(mine)); o.put("name", name);
-            Thread.sleep(150);   // the SUBSCRIBE must land before the answer
-            mq.publish(topic, P2pCode.seal(sk, o.toString()), false);
-            if (!got.await(answerTimeoutMs, TimeUnit.MILLISECONDS)) { close(); throw new Exception("no answer"); }
-        }
-        JSONObject a = new JSONObject(answer[0]);
+        JSONObject o = new JSONObject();
+        o.put("t", "offer"); o.put("id", id); o.put("at", System.currentTimeMillis() / 1000); o.put("n", P2pCode.b64(offerNonce));
+        o.put("c", new JSONArray(mine)); o.put("name", name);
+        // the same offer through every broker: the PC answers an id once, on all of them
+        String answer;
+        try { answer = Mqtt.ask(topic, sk, java.util.Collections.singletonList(topic + "/" + id), o.toString(), answerTimeoutMs); }
+        catch (Exception e) { close(); throw e; }
+        if (answer == null) { close(); throw new Exception("no answer"); }
+        JSONObject a = new JSONObject(answer);
         if (!"answer".equals(a.optString("t"))) { close(); throw new Exception(a.optString("e", "refused")); }
         basePort = a.optInt("port", 47989); pcName = a.optString("name"); pcUuid = a.optString("uuid"); pcNat = a.optString("nat");
         JSONArray c = a.optJSONArray("c");

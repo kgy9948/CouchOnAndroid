@@ -201,15 +201,20 @@ public class ShortcutTrampoline extends AppCompatActivity {
 
                                                 // Add the PC view at the back (and clear the task)
                                                 Intent i;
-                                                i = new Intent(ShortcutTrampoline.this, PcView.class);
+                                                i = com.namulabs.playnow.Edition.moonlightScreen(ShortcutTrampoline.this, PcView.class);
                                                 i.setAction(Intent.ACTION_MAIN);
                                                 i.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
                                                 intentStack.add(i);
 
                                                 // Take this intent's data and create an intent to start the app view
-                                                i = new Intent(getIntent());
-                                                i.setClass(ShortcutTrampoline.this, AppView.class);
-                                                intentStack.add(i);
+                                                if (com.namulabs.playnow.Edition.STREAM) {
+                                                    // PlayNow Stream: the PC list itself opens this PC's apps
+                                                    i.putExtra(AppView.UUID_EXTRA, details.uuid);
+                                                } else {
+                                                    i = new Intent(getIntent());
+                                                    i.setClass(ShortcutTrampoline.this, AppView.class);
+                                                    intentStack.add(i);
+                                                }
 
                                                 // If a game is running, we'll make the stream the top level activity
                                                 if (details.runningGameId != 0) {

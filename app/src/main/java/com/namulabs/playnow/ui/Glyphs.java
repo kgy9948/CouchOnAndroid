@@ -38,6 +38,9 @@ public final class Glyphs {
             case 'Q': return "M12,3V12M6.5,6.5A8,8 0 1,0 17.5,6.5";                                        // power
             case 'L': return "M11,4H6V20H18V13M14,4H20V10M20,4L11,13";                                     // external link
             case '+': return "M12,5V19M5,12H19";
+            case '.': return "M5.5,12H5.51M12,12H12.01M18.5,12H18.51";                                      // more
+            case '<': return "M15,5L8,12L15,19";                                                           // back
+            case 'T': return "M4,7.5H13M17.5,7.5H20M13,7.5A2.2,2.2 0 1,0 17.4,7.5A2.2,2.2 0 1,0 13,7.5M4,16.5H6.5M11,16.5H20M6.5,16.5A2.2,2.2 0 1,0 10.9,16.5A2.2,2.2 0 1,0 6.5,16.5"; // sliders
             default: return null;
         }
     }

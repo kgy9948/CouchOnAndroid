@@ -125,6 +125,7 @@ public final class P2pUi {
     }
     public static String failText(Context c, String why) {
         if ("no answer".equals(why)) return c.getString(R.string.p2p_fail_answer);
+        if ("no broker".equals(why)) return c.getString(R.string.p2p_fail_broker);
         if ("no path".equals(why)) return c.getString(R.string.p2p_fail_path);
         if ("symmetric nat".equals(why)) return c.getString(R.string.p2p_fail_sym);
         return c.getString(R.string.p2p_fail_other, why);

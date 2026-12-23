@@ -149,7 +149,7 @@ public class StreamSettings extends AppCompatActivity {
         if (!newPrefs.language.equals(previousPrefs.language)) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                 // Restart the PC view to apply UI changes
-                Intent intent = new Intent(this, PcView.class);
+                Intent intent = com.namulabs.playnow.Edition.moonlightScreen(this, PcView.class);
                 intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(intent, null);
             } else {
@@ -395,8 +395,8 @@ public class StreamSettings extends AppCompatActivity {
                 category.removePreference(findPreference("checkbox_enable_pip"));
             }
 
-            // PlayNow: streaming on an external display is part of PlayNow Duo only
-            if (!com.limelight.BuildConfig.EDITION_DUAL) {
+            // PlayNow: streaming on an external display is part of PlayNow Duo and Stream
+            if (!com.limelight.BuildConfig.EDITION_DUAL && !com.limelight.BuildConfig.EDITION_STREAM) {
                 PreferenceCategory category = (PreferenceCategory) findPreference("category_video_settings");
                 Preference fullEx = findPreference("checkbox_enable_fullexdisplay");
                 if (category != null && fullEx != null) category.removePreference(fullEx);

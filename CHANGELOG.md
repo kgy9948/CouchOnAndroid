@@ -3,6 +3,44 @@
 이전 버전(0.7.1 까지)의 변경 내역은 [GitHub Releases](https://github.com/kgy9948/PlayNowAndroid/releases) 에 있습니다.
 Earlier versions (up to 0.7.1) are described in [GitHub Releases](https://github.com/kgy9948/PlayNowAndroid/releases).
 
+## 0.10.0
+
+### 새 앱: PlayNow Stream
+스트리밍만 하는 네 번째 판입니다. 게임 라이브러리나 런처 없이 Moonlight · Artemis · Parsec처럼 PC를 골라 바로 연결합니다. 패키지가 `com.namulabs.playnow.stream`이라 다른 판과 함께 설치할 수 있습니다.
+
+- **내 PC**: PC가 카드로 보입니다. 켜짐 · 꺼짐, 페어링 여부, 같은 네트워크인지 외부 연결인지, PlayNow Host인지 바로 알 수 있습니다.
+- **연결** 한 번이면 PC의 데스크톱이 열립니다. 실행 중인 게임이 있으면 이어하거나 끝낼 수 있고, '앱 · 게임'에서 원하는 것을 골라 시작할 수도 있습니다.
+- 같은 네트워크의 PC는 저절로 찾습니다. 주소로 추가하거나, 외부에서 **연결 코드 · QR 코드**만으로 PC를 추가하고 페어링할 수도 있습니다.
+- PC 깨우기, 연결 속도 시험, 스트리밍 소리, PC 호스트 설정, 가상 디스플레이, 외부 디스플레이(TV)로 스트리밍을 지원합니다.
+- 터치, 컨트롤러, 키보드로 모두 쓸 수 있고 세로 · 가로 · 태블릿 화면에 맞춰집니다. 다크 · 라이트 · 자동, 한국어 · 영어를 지원합니다.
+- 처음 켜면 세 단계(언어와 테마, PC 추가, 화질)만 고르면 됩니다. 전용 시작 애니메이션이 있고 설정에서 끌 수 있습니다.
+- 설치한 앱 목록, 다른 앱 위에 표시, 시스템 설정 변경 같은 런처용 권한은 요청하지 않습니다.
+
+### 모든 판
+- 외부에서 연결할 때 신호 서버 두 곳에 동시에 물어보도록 바꿔서, 한 곳에 문제가 있어도 연결 코드로 PC를 찾습니다.
+
+### 업데이트
+- 앱 안의 업데이트는 지금처럼 자기 판의 APK만 받습니다 (`PlayNow-Stream-…`). Compact · AllTimes · Duo는 그대로 업데이트됩니다.
+
+---
+
+### New app: PlayNow Stream
+A fourth edition that only streams. No game library and no launcher: pick a PC and connect, like Moonlight, Artemis or Parsec. Its package is `com.namulabs.playnow.stream`, so it installs next to the other editions.
+
+- **My PCs**: every PC is a card that shows whether it is on, paired, on the same network or reached from outside, and whether it runs PlayNow Host.
+- **Connect** opens the PC's desktop in one tap. A running game can be resumed or ended, and "Apps · games" starts anything else.
+- PCs on the same network appear by themselves. You can also add one by address, or from outside with just its **connection code or QR code**, pairing included.
+- Wake a PC, test the connection speed, choose where the sound plays, change host settings, use a virtual display, or stream on an external display (TV).
+- Works with touch, a controller or a keyboard, in portrait, landscape and on tablets. Dark, light or automatic; Korean and English.
+- The first start asks three things: language and theme, your PC, and the picture quality. It has its own start-up animation, which can be turned off.
+- It does not ask for the launcher's permissions, such as seeing installed apps, drawing over other apps or changing system settings.
+
+### All editions
+- Connecting from outside now asks both signalling servers at once, so a connection code still finds the PC when one of them has a problem.
+
+### Updating
+- The in-app updater still only takes its own edition's APK (`PlayNow-Stream-…`). Compact, AllTimes and Duo update as before.
+
 ## 0.9.0
 
 ### 새 소식: PlayNow 가 세 가지 판으로 나뉩니다

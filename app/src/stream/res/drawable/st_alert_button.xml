@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- dialog buttons: a clear rounded highlight when a controller or keyboard is on them -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33E84A9A">
+    <item android:id="@android:id/mask"><shape><solid android:color="#FFFFFF" /><corners android:radius="14dp" /></shape></item>
+    <item>
+        <selector>
+            <item android:state_focused="true"><shape><solid android:color="#29E84A9A" /><stroke android:width="2dp" android:color="#E84A9A" /><corners android:radius="14dp" /></shape></item>
+            <item><shape><solid android:color="#00000000" /></shape></item>
+        </selector>
+    </item>
+</ripple>

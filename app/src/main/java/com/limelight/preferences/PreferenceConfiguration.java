@@ -967,7 +967,7 @@ private static int getFramePacingValue(Context context) {
         config.enableNewAnalogStick=prefs.getBoolean(CHECKBOX_CHECKBOX_ENABLE_ANALOG_STICK_NEW,false);
 
         // PlayNow: streaming on an external display is a Duo feature (Compact / AllTimes: never)
-        config.enableFullExDisplay=com.limelight.BuildConfig.EDITION_DUAL && prefs.getBoolean("checkbox_enable_fullexdisplay",false);
+        config.enableFullExDisplay=(com.limelight.BuildConfig.EDITION_DUAL || com.limelight.BuildConfig.EDITION_STREAM) && prefs.getBoolean("checkbox_enable_fullexdisplay",false);
 
         config.alignDisplayTopCenter =prefs.getBoolean("checkbox_enable_view_top_center",false);
 

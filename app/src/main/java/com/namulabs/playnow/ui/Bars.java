@@ -63,6 +63,45 @@ public final class Bars {
         }
     }
 
+    /** A game controller is connected (then the button guide is worth its space). */
+    public static boolean padConnected() {
+        for (int id : android.view.InputDevice.getDeviceIds()) {
+            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual() && (d.supportsSource(android.view.InputDevice.SOURCE_GAMEPAD) || d.supportsSource(android.view.InputDevice.SOURCE_JOYSTICK))) return true;
+        }
+        return false;
+    }
+
+    /** PlayNow Stream: visible system bars with readable icons; {@code root} keeps clear of bars, cut-out and keyboard. */
+    @SuppressWarnings("deprecation")
+    public static void normalApp(Window w, View root, boolean dark) {
+        edgeToEdge(w, true);
+        if (Build.VERSION.SDK_INT >= 30 && w.getInsetsController() != null) {
+            int m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            w.getInsetsController().setSystemBarsAppearance(dark ? 0 : m, m);
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            int f = w.getDecorView().getSystemUiVisibility(), l = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+            w.getDecorView().setSystemUiVisibility(dark ? f & ~l : f | l);
+        }
+        if (root == null) return;
+        root.setOnApplyWindowInsetsListener((v, in) -> {
+            int[] p = insets(in);
+            v.setPadding(p[0], p[1], p[2], p[3]);
+            return in;
+        });
+        root.requestApplyInsets();
+    }
+
+    /** left · top · right · bottom taken by system bars, cut-out and keyboard */
+    @SuppressWarnings("deprecation")
+    public static int[] insets(WindowInsets in) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            return new int[]{i.left, i.top, i.right, i.bottom};
+        }
+        return new int[]{in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom()};
+    }
+
     public static void apply(Window w, boolean fill, boolean hideStatus, boolean hideNav) {
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         if (Build.VERSION.SDK_INT >= 28) {

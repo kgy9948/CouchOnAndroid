@@ -805,4 +805,7 @@
     <!-- 0.9.0 판: Compact (런처 아님) 은 런처 문구 대신 이것을 씀 -->
     <string name="pn_ls_title_app">홈 화면 설정</string>
     <string name="pn_about_text_app">PlayNow — NAMU.LABS 의 게임 라이브러리 겸 게임 스트리밍 클라이언트. GPL-3.0 자유 소프트웨어이며 Artemis(ClassicOldSong)와 Moonlight(Moonlight Game Streaming Project)를 바탕으로 합니다. 소스: github.com/kgy9948/PlayNowAndroid · kgy9948@naver.com · x.com/daenamu_Labs</string>
+    <!-- 0.10.0: PlayNow Stream -->
+    <string name="pn_ss_exdisplay">외부 디스플레이에서 스트리밍 (TV · 모니터)</string>
+    <string name="pn_ss_exdisplay_note">HDMI · USB-C · 화면 전송으로 디스플레이를 연결하면 게임은 그 화면에 나오고, 이 화면은 터치 패드가 됩니다.</string>
 </resources>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PlayNow Stream: only the streaming player. The launcher's screens, services and permissions are taken out here. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Only the game library, launcher and quick menu of the other editions need these -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:node="remove" />   <!-- installed games and apps -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" tools:node="remove" />   <!-- quick menu -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" tools:node="remove" />   <!-- app drawer -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" tools:node="remove" />   <!-- quick menu · labs -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:node="remove" />   <!-- quick menu brightness · labs -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" tools:node="remove" />   <!-- recent apps -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />   <!-- floating bubble · open on boot -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:node="remove" />   <!-- recent apps -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:node="remove" />   <!-- labs -->
+    <!-- added by the manifest merger for a library without a targetSdk; nothing here uses them -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+
+    <application>
+        <!-- ── Main screen: the PC list. Also opens playnow://p2p?c=CODE, the QR code PlayNow shows on the PC ── -->
+        <activity
+            android:name="com.namulabs.playnow.StreamHomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:theme="@style/Stream.Start"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|orientation|screenSize|smallestScreenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="playnow" android:host="p2p" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.namulabs.playnow.StreamOptionsActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:theme="@style/PlayNow.Settings"
+            android:configChanges="keyboard|keyboardHidden|navigation" />
+        <activity
+            android:name="com.namulabs.playnow.StreamSetupActivity"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:theme="@style/PlayNow.Settings"
+            android:configChanges="keyboard|keyboardHidden|navigation" />
+
+        <!-- The code link belongs to the main screen here (it can also add a PC by its code) -->
+        <activity android:name="com.namulabs.playnow.p2p.P2pActivity" android:exported="false"
+            android:configChanges="keyboard|keyboardHidden|navigation" tools:replace="android:exported,android:configChanges">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+
+        <!-- Any way up, laid out again when turned -->
+        <activity android:name="com.namulabs.playnow.StreamSettingsActivity" android:screenOrientation="unspecified"
+            android:configChanges="keyboard|keyboardHidden|navigation" tools:replace="android:screenOrientation,android:configChanges" />
+        <activity android:name="com.namulabs.playnow.ControllersActivity" android:screenOrientation="unspecified"
+            android:configChanges="keyboard|keyboardHidden|navigation" tools:replace="android:screenOrientation,android:configChanges" />
+        <activity android:name="com.limelight.ProfilesActivity" android:screenOrientation="unspecified" tools:replace="android:screenOrientation" />
+        <activity android:name="com.limelight.EditProfileActivity" android:screenOrientation="unspecified" tools:replace="android:screenOrientation" />
+        <activity android:name="com.limelight.preferences.StreamSettings" android:screenOrientation="unspecified" tools:replace="android:screenOrientation" />
+        <activity android:name="com.limelight.preferences.AddComputerManually" android:screenOrientation="unspecified" tools:replace="android:screenOrientation" />
+        <activity android:name="com.limelight.HelpActivity" android:screenOrientation="unspecified" tools:replace="android:screenOrientation" />
+        <activity android:name="com.limelight.DebugInfoActivity" android:screenOrientation="unspecified" tools:replace="android:screenOrientation" />
+        <activity android:name="com.limelight.ShortcutTrampoline" android:screenOrientation="unspecified" tools:replace="android:screenOrientation" />
+
+        <!-- ── Not in this edition: launcher, library, their settings, and Moonlight's own PC / app lists ── -->
+        <activity android:name="com.limelight.PcView" tools:node="remove" />
+        <activity android:name="com.limelight.AppView" tools:node="remove" />
+        <activity android:name="com.namulabs.playnow.LauncherActivity" tools:node="remove" />
+        <activity android:name="com.namulabs.playnow.SettingsActivity" tools:node="remove" />
+        <activity android:name="com.namulabs.playnow.LauncherSettingsActivity" tools:node="remove" />
+        <activity android:name="com.namulabs.playnow.SystemSettingsActivity" tools:node="remove" />
+        <activity android:name="com.namulabs.playnow.SetupActivity" tools:node="remove" />
+
+        <!-- ── External display streaming (Moonlight core): stream on the TV, touch pad on this screen ── -->
+        <receiver android:name="com.limelight.StartExternalDisplayControlReceiver" />
+        <activity
+            android:name="com.limelight.utils.ExternalDisplayControlActivity"
+            android:exported="false"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/ExternalDisplayControllerTheme" />
+    </application>
+</manifest>

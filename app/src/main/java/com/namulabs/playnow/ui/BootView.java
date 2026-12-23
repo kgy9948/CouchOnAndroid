@@ -25,10 +25,10 @@ import com.namulabs.playnow.Prefs;
  * Start-up animation, drawn in code and different for every theme (all original):
  * PlayNow (dark / light) — a dot blooms into rings and the play mark; Cross — light ribbons sweep in;
  * Metro — square tiles drop in one by one; Hybrid — two halves slide together and click;
- * Compact — a turning mark over a thin loading line. Tap or any key skips it.
+ * Compact — a turning mark over a thin loading line; PlayNow Stream (edition) — a monitor beams its picture to a phone. Tap or any key skips it.
  */
 public class BootView extends View {
-    public static final String PLAYNOW = "playnow", CROSS = "cross", METRO = "metro", HYBRID = "hybrid", COMPACT = "compact";
+    public static final String PLAYNOW = "playnow", CROSS = "cross", METRO = "metro", HYBRID = "hybrid", COMPACT = "compact", BEAM = "beam";
     private static boolean shownThisProcess;
 
     private final String kind;
@@ -44,6 +44,7 @@ public class BootView extends View {
 
     /** Which boot animation a layout uses. */
     public static String kindFor(String skin) {
+        if (com.namulabs.playnow.Edition.STREAM) return BEAM;
         switch (skin) {
             case Prefs.SKIN_XMB: return CROSS;
             case Prefs.SKIN_HUB: return METRO;
@@ -136,8 +137,22 @@ public class BootView extends View {
             case METRO: drawMetro(c, w, h, cx, cy, u); break;
             case HYBRID: drawHybrid(c, w, h, cx, cy, u); break;
             case COMPACT: drawCompact(c, w, h, cx, cy, u); break;
+            case BEAM: drawBeam(c, cx, cy, u); break;
             default: drawPlayNow(c, w, h, cx, cy, u);
         }
+    }
+
+    private BeamScene beam;
+
+    // PlayNow Stream: monitor → beam of light → phone lights up → wordmark
+    private void drawBeam(Canvas c, float cx, float cy, float u) {
+        c.drawColor(pal.bg);
+        if (beam == null) beam = new BeamScene(pal);
+        beam.draw(c, cx, cy - u * 0.7f, u * 1.05f, t, t * 1.6f);
+        float a = seg(0.5f, 0.78f);
+        word.setTextSize(u * 0.82f);
+        word.setColor(Palette.alpha(pal.text, a));
+        c.drawText("PlayNow Stream", cx, cy + u * 2.1f + (1f - a) * u * 0.4f, word);
     }
 
     private void wordmark(Canvas c, float x, float y, float size, float a, int color) {

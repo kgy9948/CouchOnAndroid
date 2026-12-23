@@ -11,17 +11,18 @@ android {
         minSdk 21
         targetSdk 34
 
-        versionName "0.9.0"
-        // Each edition sets its own versionCode (see productFlavors › edition): 0.9.0 = 28 / 29 / 30.
-        // Next release: add 3 to each, so they never collide and always rise.
-        versionCode = 30
+        versionName "0.10.0"
+        // Each edition sets its own versionCode (see productFlavors › edition):
+        // 0.10.0 = 31 / 32 / 33 / 34 (compact / alltimes / duo / stream).
+        // Next release: add 4 to each, so they never collide and always rise.
+        versionCode = 33
 
         // Generate native debug symbols to allow Google Play to symbolicate our native crashes
         ndk.debugSymbolLevel = 'FULL'
     }
 
     flavorDimensions.add("root")
-    // PlayNow Compact / AllTimes / Duo (see com.namulabs.playnow.Edition)
+    // PlayNow Compact / AllTimes / Duo / Stream (see com.namulabs.playnow.Edition)
     flavorDimensions.add("edition")
 
     buildFeatures {
@@ -65,16 +66,17 @@ android {
             buildConfigField "boolean", "ROOT_BUILD", "false"
         }
 
-        // ── Editions: one codebase, three apps that install side by side ──
+        // ── Editions: one codebase, four apps that install side by side ──
         // Compact: a normal app (no HOME, no second screen). Package com.namulabs.playnow.compact
         compact {
             dimension "edition"
             applicationIdSuffix ".compact"
-            versionCode = 28
+            versionCode = 31
             buildConfigField "String", "EDITION", "\"compact\""
             buildConfigField "String", "EDITION_NAME", "\"PlayNow Compact\""
             buildConfigField "boolean", "EDITION_HOME", "false"
             buildConfigField "boolean", "EDITION_DUAL", "false"
+            buildConfigField "boolean", "EDITION_STREAM", "false"
             resValue "string", "edition_label", "PlayNow Compact"
             resValue "string", "edition_label_debug", "PlayNow Compact (Debug)"
         }
@@ -82,11 +84,12 @@ android {
         alltimes {
             dimension "edition"
             applicationIdSuffix ".alltimes"
-            versionCode = 29
+            versionCode = 32
             buildConfigField "String", "EDITION", "\"alltimes\""
             buildConfigField "String", "EDITION_NAME", "\"PlayNow AllTimes\""
             buildConfigField "boolean", "EDITION_HOME", "true"
             buildConfigField "boolean", "EDITION_DUAL", "false"
+            buildConfigField "boolean", "EDITION_STREAM", "false"
             resValue "string", "edition_label", "PlayNow AllTimes"
             resValue "string", "edition_label_debug", "PlayNow AllTimes (Debug)"
         }
@@ -94,13 +97,28 @@ android {
         // com.namulabs.playnow, so 0.8.0 and older installs update to it.
         duo {
             dimension "edition"
-            versionCode = 30
+            versionCode = 33
             buildConfigField "String", "EDITION", "\"duo\""
             buildConfigField "String", "EDITION_NAME", "\"PlayNow Duo\""
             buildConfigField "boolean", "EDITION_HOME", "true"
             buildConfigField "boolean", "EDITION_DUAL", "true"
+            buildConfigField "boolean", "EDITION_STREAM", "false"
             resValue "string", "edition_label", "PlayNow Duo"
             resValue "string", "edition_label_debug", "PlayNow Duo (Debug)"
+        }
+        // Stream: only the streaming player (PC list, app list, stream settings), no game library or launcher.
+        // Its own screens live in src/stream. Package com.namulabs.playnow.stream
+        stream {
+            dimension "edition"
+            applicationIdSuffix ".stream"
+            versionCode = 34
+            buildConfigField "String", "EDITION", "\"stream\""
+            buildConfigField "String", "EDITION_NAME", "\"PlayNow Stream\""
+            buildConfigField "boolean", "EDITION_HOME", "false"
+            buildConfigField "boolean", "EDITION_DUAL", "false"
+            buildConfigField "boolean", "EDITION_STREAM", "true"
+            resValue "string", "edition_label", "PlayNow Stream"
+            resValue "string", "edition_label_debug", "PlayNow Stream (Debug)"
         }
     }
 

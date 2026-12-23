@@ -28,7 +28,7 @@ import java.net.URL;
 
 /**
  * Updates PlayNow from its GitHub releases. Since 0.9.0 each release carries one APK per edition and CPU type
- * (PlayNow-&lt;Compact|AllTimes|Duo&gt;-&lt;version&gt;-&lt;abi&gt;.apk) — the editions are different packages, so the
+ * (PlayNow-&lt;Compact|AllTimes|Duo|Stream&gt;-&lt;version&gt;-&lt;abi&gt;.apk) — the editions are different packages, so the
  * updater only ever takes its own edition's APK. Duo (com.namulabs.playnow, the app before 0.9.0) also accepts the
  * old name PlayNow-&lt;version&gt;-&lt;abi&gt;.apk, which releases keep attaching (= the Duo APK) so 0.8.0 and older
  * updaters, which take the first asset ending in -&lt;abi&gt;.apk, keep updating to Duo.
@@ -181,7 +181,7 @@ public final class Updater {
         return name.matches("PlayNow-" + Edition.assetTag() + "-[\\d.]+(-preview)?-" + java.util.regex.Pattern.quote(abi) + "\\.apk");
     }
 
-    /** Old name PlayNow-&lt;version&gt;[-preview]-&lt;abi&gt;.apk = the full app = Duo only (never Compact / AllTimes). */
+    /** Old name PlayNow-&lt;version&gt;[-preview]-&lt;abi&gt;.apk = the full app = Duo only (never Compact / AllTimes / Stream). */
     static boolean legacyAsset(String name, String abi) {
         return Edition.DUAL && Edition.HOME && name.matches("PlayNow-[\\d.]+(-preview)?-" + java.util.regex.Pattern.quote(abi) + "\\.apk");
     }
@@ -211,7 +211,7 @@ public final class Updater {
     public static void offer(Activity a, Release r, boolean allowSkip) {
         String notes = r.notes == null ? "" : r.notes.replaceAll("\\*\\*|`", "");
         if (notes.length() > 900) notes = notes.substring(0, 900) + "…";
-        AlertDialog.Builder b = new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        AlertDialog.Builder b = new AlertDialog.Builder(a, Edition.STREAM ? 0 : android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.getString(R.string.pn_upd_available, r.version) + (r.preview ? " · preview" : ""))
                 .setMessage(a.getString(R.string.pn_upd_from, current(), r.abi, mb(r.size)) + "\n\n" + notes)
                 .setPositiveButton(R.string.pn_upd_install, (d, w) -> download(a, r))
@@ -234,7 +234,7 @@ public final class Updater {
         int pad = Math.round(20 * a.getResources().getDisplayMetrics().density);
         bar.setPadding(pad, pad, pad, pad);
         final boolean[] cancelled = {false};
-        AlertDialog dlg = new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        AlertDialog dlg = new AlertDialog.Builder(a, Edition.STREAM ? 0 : android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.getString(R.string.pn_upd_downloading, r.version))
                 .setView(bar).setCancelable(false)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> cancelled[0] = true).show();
