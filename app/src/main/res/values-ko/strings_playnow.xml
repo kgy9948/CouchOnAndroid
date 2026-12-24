@@ -248,6 +248,9 @@
     <string name="pn_upd_version">설치된 버전</string>
     <string name="pn_upd_check">업데이트 확인</string>
     <string name="pn_upd_auto">자동으로 확인 (하루 한 번)</string>
+    <string name="pn_upd_reopen">업데이트한 뒤 다시 켜기</string>
+    <string name="pn_upd_done">%s 업데이트했습니다</string>
+    <string name="pn_upd_tap">눌러서 다시 열기</string>
     <string name="pn_upd_previews">미리보기 버전 포함</string>
     <string name="pn_upd_all">모든 버전</string>
     <string name="pn_upd_checking">확인 중…</string>

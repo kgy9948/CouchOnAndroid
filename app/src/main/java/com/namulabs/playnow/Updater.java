@@ -229,6 +229,7 @@ public final class Updater {
             catch (Exception ignored) {}
             return;
         }
+        AfterUpdate.ask(a);
         ProgressBar bar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
         int pad = Math.round(20 * a.getResources().getDisplayMetrics().density);
@@ -284,6 +285,7 @@ public final class Updater {
         Intent i = new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        AfterUpdate.mark(a);
         try { a.startActivity(i); }
         catch (Exception e) { Toast.makeText(a, a.getString(R.string.pn_upd_failed, e.getMessage()), Toast.LENGTH_LONG).show(); }
     }

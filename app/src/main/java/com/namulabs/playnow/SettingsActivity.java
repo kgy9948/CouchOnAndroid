@@ -191,6 +191,7 @@ public class SettingsActivity extends SettingsBase {
         row(getString(R.string.pn_upd_version), () -> "v" + Updater.current() + "  ·  " + Edition.NAME, v -> {});
         row(getString(R.string.pn_upd_check), () -> updStatus, v -> checkUpdate());
         toggle(R.string.pn_upd_auto, () -> Updater.auto(this), v -> Updater.auto(this, v));
+        toggle(R.string.pn_upd_reopen, () -> AfterUpdate.on(this), v -> AfterUpdate.setOn(this, v));
         toggle(R.string.pn_upd_previews, () -> Updater.previews(this), v -> Updater.previews(this, v));
         link(R.string.pn_upd_all, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + Updater.REPO + "/releases")));
 
