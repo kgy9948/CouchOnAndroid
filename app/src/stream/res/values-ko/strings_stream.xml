@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PlayNow Stream (0.10.0). pn_… entries replace the shared text in this edition only. -->
+<!-- CouchOn Stream (0.10.0). pn_… entries replace the shared text in this edition only. -->
 <resources>
     <string name="st_my_pcs">내 PC</string>
     <string name="st_pc_count">PC %1$d대 · %2$d대 연결 가능</string>
@@ -31,7 +31,7 @@
     <string name="st_running_any">실행 중인 세션이 있음</string>
     <string name="st_running_badge">실행 중</string>
     <string name="st_empty_title">첫 PC를 연결해 보세요</string>
-    <string name="st_empty_1">PC에 PlayNow Stream을 설치하세요. PlayNow Host · Sunshine · Apollo도 됩니다.</string>
+    <string name="st_empty_1">PC에 CouchOn Stream을 설치하세요. StreamOn · Sunshine · Apollo도 됩니다.</string>
     <string name="st_empty_2">PC와 이 기기를 같은 네트워크에 연결하세요. PC가 여기에 저절로 나타납니다.</string>
     <string name="st_empty_3">PC를 고르고, 여기에 나온 PIN을 PC에 입력하세요. 처음 한 번만 하면 됩니다.</string>
     <string name="st_get_pc_app">PC용 앱 받기</string>
@@ -43,17 +43,17 @@
     <string name="st_by_address">주소로 추가</string>
     <string name="st_by_code">연결 코드로 추가 (외부에서)</string>
     <string name="st_code_title">연결 코드</string>
-    <string name="st_code_msg">PC의 PlayNow › 원격 › 자체 VPN (P2P)에 있는 24글자 코드를 입력하세요. PC에 나온 QR 코드를 카메라 앱으로 찍어도 됩니다.</string>
+    <string name="st_code_msg">PC의 CouchOn › 원격 › 자체 VPN (P2P)에 있는 24글자 코드를 입력하세요. PC에 나온 QR 코드를 카메라 앱으로 찍어도 됩니다.</string>
     <string name="st_code_next">다음</string>
     <string name="st_code_reading">이 코드의 PC를 찾는 중…</string>
-    <string name="st_code_none">이 코드로 응답하는 PC가 없습니다. PC에서 PlayNow가 켜져 있는지, P2P를 켰는지, 코드가 맞는지 확인하세요.</string>
+    <string name="st_code_none">이 코드로 응답하는 PC가 없습니다. PC에서 CouchOn이 켜져 있는지, P2P를 켰는지, 코드가 맞는지 확인하세요.</string>
     <string name="st_code_use">외부에서 %1$s에 연결할까요?</string>
     <string name="st_code_ready">이제 외부에서도 %1$s에 연결할 수 있습니다.</string>
     <string name="st_code_connecting">%1$s에 직접 연결하는 중…</string>
     <string name="st_code_added">%1$s을(를) 추가했습니다.</string>
     <string name="st_code_no_host">직접 연결은 됐지만 PC의 스트리밍 호스트가 응답하지 않습니다. 호스트가 실행 중인지 확인하세요.</string>
     <string name="st_pair_title">%1$s 페어링</string>
-    <string name="st_pair_msg">PC에 이 PIN을 입력하세요. PlayNow는 입력 창이 저절로 뜨고, Sunshine · Apollo는 웹 화면의 PIN 메뉴에서 입력합니다.</string>
+    <string name="st_pair_msg">PC에 이 PIN을 입력하세요. CouchOn은 입력 창이 저절로 뜨고, Sunshine · Apollo는 웹 화면의 PIN 메뉴에서 입력합니다.</string>
     <string name="st_pair_ok">%1$s 페어링을 마쳤습니다</string>
     <string name="st_pair_pin">PIN이 맞지 않습니다. 다시 시도하세요.</string>
     <string name="st_pair_fail">페어링하지 못했습니다. PC가 켜져 있는지 확인하고 다시 시도하세요.</string>
@@ -129,8 +129,8 @@
     <string name="st_o_source">소스 코드</string>
     <string name="st_o_contact">문의</string>
     <string name="st_o_licenses">오픈소스 라이선스</string>
-    <string name="st_about">PlayNow Stream은 PC 화면과 게임을 이 기기에서 즐기는 앱입니다. NAMU.LABS가 만들었습니다.\n\nGPL-3.0 자유 소프트웨어이며, 스트리밍 엔진은 Artemis(ClassicOldSong)와 Moonlight(Moonlight Game Streaming Project)를 바탕으로 합니다.</string>
-    <string name="st_s_title">PlayNow Stream을 시작합니다</string>
+    <string name="st_about">CouchOn Stream은 PC 화면과 게임을 이 기기에서 즐기는 앱입니다. NAMU.LABS가 만들었습니다.\n\nGPL-3.0 자유 소프트웨어이며, 스트리밍 엔진은 Artemis(ClassicOldSong)와 Moonlight(Moonlight Game Streaming Project)를 바탕으로 합니다.</string>
+    <string name="st_s_title">CouchOn Stream을 시작합니다</string>
     <string name="st_s_sub">PC 게임을 이 화면에서 바로. 세 단계면 끝납니다.</string>
     <string name="st_s_pc">PC 추가</string>
     <string name="st_s_pc_none">아직 찾은 PC가 없습니다. 지금 넘어가고 나중에 추가해도 됩니다.</string>
@@ -145,10 +145,10 @@
     <string name="st_s_done">시작하기</string>
     <string name="st_s_skip">건너뛰기</string>
     <string name="st_s_step">%2$d단계 중 %1$d단계</string>
-    <string name="pn_upd_available">PlayNow Stream %1$s 버전이 나왔습니다</string>
-    <string name="pn_upd_downloading">PlayNow Stream %1$s 받는 중</string>
-    <string name="pn_upd_need_install">PlayNow Stream에 앱 설치를 허용한 뒤 업데이트를 다시 눌러 주세요.</string>
-    <string name="pn_ver_app_old">PlayNow Stream %1$s은(는) %2$s의 PlayNow Host %3$s에 비해 너무 오래된 버전입니다. 앱을 업데이트해야 연결할 수 있습니다.</string>
+    <string name="pn_upd_available">CouchOn Stream %1$s 버전이 나왔습니다</string>
+    <string name="pn_upd_downloading">CouchOn Stream %1$s 받는 중</string>
+    <string name="pn_upd_need_install">CouchOn Stream에 앱 설치를 허용한 뒤 업데이트를 다시 눌러 주세요.</string>
+    <string name="pn_ver_app_old">CouchOn Stream %1$s은(는) %2$s의 StreamOn %3$s에 비해 너무 오래된 버전입니다. 앱을 업데이트해야 연결할 수 있습니다.</string>
     <string name="st_s_auto">자동</string>
     <string name="st_s_ready">바로 연결할 수 있음</string>
     <string name="st_o_x">X @daenamu_Labs</string>
@@ -157,7 +157,7 @@
     <string name="pn_addpc_hint">192.168.0.10</string>
     <string name="pn_addpc_bad">주소가 아닙니다. IP 주소(또는 IP:포트)나 PC 이름을 입력하세요.</string>
     <string name="pn_addpc_trying">%1$s에서 호스트를 찾는 중…</string>
-    <string name="pn_addpc_unreachable">이 주소에서 PlayNow Host · Sunshine · Apollo가 응답하지 않습니다. PC가 켜져 있고 호스트가 실행 중인지 확인하세요.</string>
+    <string name="pn_addpc_unreachable">이 주소에서 StreamOn · Sunshine · Apollo가 응답하지 않습니다. PC가 켜져 있고 호스트가 실행 중인지 확인하세요.</string>
     <string name="pn_addpc_keys_hint">컨트롤러: A 입력 · X 지우기 · Y 연결 · B 닫기</string>
     <string name="pn_hints_settings">"Ⓐ 선택   ◀ ▶ 바꾸기   Ⓑ 뒤로"</string>
     <string name="p2p_title">외부에서 연결 (P2P)</string>
@@ -165,5 +165,5 @@
     <string name="p2p_warn">연결 코드를 가진 사람은 누구나 이 PC의 호스트에 접속을 시도할 수 있습니다. PIN 페어링과 기기 권한은 그대로 필요합니다. 코드를 다른 사람에게 알리지 말고, 새어 나갔다면 PC에서 새 코드를 만드세요. 신호용 공개 서버는 봉인된 메시지만 전달하며 화면 내용은 볼 수 없습니다.</string>
     <string name="p2p_limits">중계 서버가 없어서 양쪽 모두 대칭 NAT(일부 이동통신 · 회사 · 학교 네트워크)이면 연결할 수 없습니다. 이때는 Tailscale을 쓰세요.</string>
     <string name="p2p_no_pcs">페어링한 PC가 아직 없습니다. 첫 화면에서 주소나 연결 코드로 PC를 추가하세요.</string>
-    <string name="p2p_code_note">PC의 PlayNow › 설정 › 원격 › 자체 VPN (P2P)에 코드와 QR 코드가 있습니다. 24글자를 여기에 입력하거나 QR 코드를 카메라 앱으로 찍으세요.</string>
+    <string name="p2p_code_note">PC의 CouchOn › 설정 › 원격 › 자체 VPN (P2P)에 코드와 QR 코드가 있습니다. 24글자를 여기에 입력하거나 QR 코드를 카메라 앱으로 찍으세요.</string>
 </resources>

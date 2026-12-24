@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PlayNow Stream: only the streaming player. The launcher's screens, services and permissions are taken out here. -->
+<!-- CouchOn Stream: only the streaming player. The launcher's screens, services and permissions are taken out here. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -19,7 +19,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
 
     <application>
-        <!-- ── Main screen: the PC list. Also opens playnow://p2p?c=CODE, the QR code PlayNow shows on the PC ── -->
+        <!-- ── Main screen: the PC list. Also opens playnow://p2p?c=CODE, the QR code CouchOn shows on the PC ── -->
         <activity
             android:name="com.namulabs.playnow.StreamHomeActivity"
             android:exported="true"

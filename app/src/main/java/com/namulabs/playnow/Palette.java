@@ -16,8 +16,8 @@ public final class Palette {
         // Neutral base
         if (dark) { p.bg = 0xFF0F1014; p.bg2 = 0xFF16171D; p.card = 0xFF1E1F27; p.card2 = 0xFF2A2B35; p.text = 0xFFECEEF3; p.sub = 0xFF9A9EAE; p.line = 0xFF2C2D38; }
         else { p.bg = 0xFFF5F6F8; p.bg2 = 0xFFE9EBF0; p.card = 0xFFFFFFFF; p.card2 = 0xFFF0F1F5; p.text = 0xFF15161B; p.sub = 0xFF5D6172; p.line = 0xFFE1E3EA; }
-        // PlayNow brand
-        p.accent = 0xFFFF5FA2; p.accent2 = 0xFF7B3DFF; p.focus = dark ? 0xFFFFFFFF : 0xFF7B3DFF;
+        // CouchOn brand
+        p.accent = dark ? 0xFFE06DAF : 0xFFB62779; p.accent2 = dark ? 0xFFB62779 : 0xFFE06DAF; p.focus = dark ? 0xFFFFFFFF : 0xFFB62779;
         switch (skin) {
             case Prefs.SKIN_XMB: // deep wave background
                 if (dark) { p.bg = 0xFF0B1230; p.bg2 = 0xFF1B2A6B; } else { p.bg = 0xFFDDE6FF; p.bg2 = 0xFFB7C6F5; p.text = 0xFF0E1530; }
@@ -59,8 +59,8 @@ public final class Palette {
                 break;
             default:
                 if (Edition.STREAM) {   // simple dark / simple light, PlayNow pink; the light one is deeper so text on white stays readable
-                    p.accent = dark ? 0xFFE84A9A : 0xFFD0307F; p.accent2 = dark ? 0xFFC2359A : 0xFFB02A8C;
-                    p.focus = dark ? Color.WHITE : 0xFFD0307F;
+                    p.accent = dark ? 0xFFE06DAF : 0xFFB62779; p.accent2 = dark ? 0xFFB62779 : 0xFF9A2166;
+                    p.focus = dark ? Color.WHITE : 0xFFB62779;
                     if (!dark) { p.card2 = 0xFFE8EAF1; p.line = 0xFFDFE2EA; }
                 }
                 break;

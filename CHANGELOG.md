@@ -1,7 +1,21 @@
-# PlayNow for Android — 변경 내역 / Changelog
+# CouchOn for Android — 변경 내역 / Changelog
 
 이전 버전(0.7.1 까지)의 변경 내역은 [GitHub Releases](https://github.com/kgy9948/PlayNowAndroid/releases) 에 있습니다.
 Earlier versions (up to 0.7.1) are described in [GitHub Releases](https://github.com/kgy9948/PlayNowAndroid/releases).
+
+## 0.11.0
+
+### 새 이름: CouchOn
+- **PlayNow 의 새 이름은 CouchOn 입니다.** 설정과 기록은 그대로 이어집니다. 네 가지 판(Compact · AllTimes · Duo · Stream), 페어링한 PC, 라이브러리, 홈 화면 설정도 그대로이고, 옛 이름의 PC 앱과도 계속 연결됩니다.
+- PC 앱 PlayNow 는 CouchOn, 스트리밍 서버 PlayNow Host 는 **StreamOn** 으로 이름이 바뀌었습니다.
+- **새 아이콘 · 시작 화면 · 색**: 판마다 새 아이콘을 만들고, 기본 테마의 강조 색을 맞췄습니다. 다른 테마는 그대로입니다.
+- **업데이트한 뒤 다시 켜기**: 업데이트가 끝나면 앱을 다시 엽니다. 휴대폰이 막으면 알림으로 알려 줍니다. 설정에서 끌 수 있습니다.
+
+### New name: CouchOn
+- **PlayNow is now called CouchOn.** Settings and history carry over in all four editions (Compact, AllTimes, Duo, Stream), with paired PCs, your library and home screen setup. It still connects to PCs with the old name.
+- On the PC, PlayNow is now CouchOn and the streaming server PlayNow Host is now **StreamOn**.
+- **New icons, start animation and colour**: each edition has a new icon, and the default theme's highlights match it. The other themes are unchanged.
+- **Reopen after updating**: the app opens again when an update is finished, or shows a notification if the phone blocks that. You can turn it off in settings.
 
 ## 0.10.0
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PlayNow Stream: simple dark and simple light, dialogs included (replaces the shared styles in this edition) -->
+<!-- CouchOn Stream: simple dark and simple light, dialogs included (replaces the shared styles in this edition) -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="PlayNow.Settings" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="android:colorAccent">#E84A9A</item>
+        <item name="android:colorAccent">#E06DAF</item>
         <item name="android:windowBackground">@color/st_bg_dark</item>
         <item name="android:alertDialogTheme">@style/Stream.Alert</item>
     </style>

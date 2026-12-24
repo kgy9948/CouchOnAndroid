@@ -36,7 +36,7 @@ import java.net.URL;
  * the Android package installer.
  */
 public final class Updater {
-    public static final String REPO = "kgy9948/PlayNowAndroid";
+    public static final String REPO = "kgy9948/CouchOnAndroid";
     private static final String API = "https://api.github.com/repos/" + REPO + "/releases?per_page=15";
     private static final long DAY = 24L * 60 * 60 * 1000;
 
@@ -138,7 +138,7 @@ public final class Updater {
     static JSONArray releases() throws Exception {
         try {
             HttpURLConnection c = (HttpURLConnection) new URL("https://kgy9948.github.io/releases.json").openConnection();
-            c.setRequestProperty("User-Agent", "PlayNow-Android-Updater");
+            c.setRequestProperty("User-Agent", "CouchOn-Android-Updater");
             c.setConnectTimeout(8000);
             c.setReadTimeout(12000);
             if (c.getResponseCode() == 200) {
@@ -152,7 +152,7 @@ public final class Updater {
         try {
             HttpURLConnection c = (HttpURLConnection) new URL(API).openConnection();
             c.setRequestProperty("Accept", "application/vnd.github+json");
-            c.setRequestProperty("User-Agent", "PlayNow-Android-Updater");
+            c.setRequestProperty("User-Agent", "CouchOn-Android-Updater");
             c.setConnectTimeout(10000);
             c.setReadTimeout(15000);
             code = c.getResponseCode();
@@ -161,7 +161,7 @@ public final class Updater {
         // the release page redirect is not rate limited
         HttpURLConnection c = (HttpURLConnection) new URL("https://github.com/" + REPO + "/releases/latest").openConnection();
         c.setInstanceFollowRedirects(false);
-        c.setRequestProperty("User-Agent", "PlayNow-Android-Updater");
+        c.setRequestProperty("User-Agent", "CouchOn-Android-Updater");
         c.setConnectTimeout(10000);
         String loc = c.getHeaderField("Location");
         if (loc == null || !loc.contains("/releases/tag/")) throw new Exception("GitHub " + code);
@@ -169,7 +169,7 @@ public final class Updater {
         String ver = versionOf(tag);
         JSONArray assets = new JSONArray();
         for (String abi : Build.SUPPORTED_ABIS) {
-            String n = "PlayNow-" + Edition.assetTag() + "-" + ver + "-" + abi + ".apk";   // asset names since 0.9.0
+            String n = "CouchOn-" + Edition.assetTag() + "-" + ver + "-" + abi + ".apk";   // asset names since 0.9.0
             assets.put(new JSONObject().put("name", n).put("size", 0)
                     .put("browser_download_url", "https://github.com/" + REPO + "/releases/download/" + tag + "/" + n));
         }
@@ -178,12 +178,12 @@ public final class Updater {
 
     /** This edition's APK: PlayNow-&lt;Tag&gt;-&lt;version&gt;[-preview]-&lt;abi&gt;.apk */
     static boolean ownAsset(String name, String abi) {
-        return name.matches("PlayNow-" + Edition.assetTag() + "-[\\d.]+(-preview)?-" + java.util.regex.Pattern.quote(abi) + "\\.apk");
+        return name.matches("(?:CouchOn|PlayNow)-" + Edition.assetTag() + "-[\\d.]+(-preview)?-" + java.util.regex.Pattern.quote(abi) + "\\.apk");
     }
 
     /** Old name PlayNow-&lt;version&gt;[-preview]-&lt;abi&gt;.apk = the full app = Duo only (never Compact / AllTimes / Stream). */
     static boolean legacyAsset(String name, String abi) {
-        return Edition.DUAL && Edition.HOME && name.matches("PlayNow-[\\d.]+(-preview)?-" + java.util.regex.Pattern.quote(abi) + "\\.apk");
+        return Edition.DUAL && Edition.HOME && name.matches("(?:CouchOn|PlayNow)-[\\d.]+(-preview)?-" + java.util.regex.Pattern.quote(abi) + "\\.apk");
     }
 
     /** "v0.1.2-preview" -> "0.1.2"; non-numeric tags give "". */
@@ -246,11 +246,11 @@ public final class Updater {
             File[] old = dir.listFiles();
             if (old != null) for (File f : old) //noinspection ResultOfMethodCallIgnored
                 f.delete();
-            File out = new File(dir, "PlayNow-" + Edition.assetTag() + "-" + r.version + "-" + r.abi + ".apk");
+            File out = new File(dir, "CouchOn-" + Edition.assetTag() + "-" + r.version + "-" + r.abi + ".apk");
             String err = null;
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(r.asset).openConnection();
-                c.setRequestProperty("User-Agent", "PlayNow-Android-Updater");
+                c.setRequestProperty("User-Agent", "CouchOn-Android-Updater");
                 c.setInstanceFollowRedirects(true);
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(30000);

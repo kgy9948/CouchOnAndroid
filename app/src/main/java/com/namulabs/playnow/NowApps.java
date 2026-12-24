@@ -66,7 +66,7 @@ public final class NowApps {
                 List<String> names = new ArrayList<>();
                 if (apps != null) for (int i = 0; i < apps.length(); i++) {
                     String n = apps.getJSONObject(i).optString("name");
-                    if (!n.isEmpty() && !n.equalsIgnoreCase("PlayNow")) names.add(n);
+                    if (!n.isEmpty() && !n.equalsIgnoreCase("PlayNow") && !n.equalsIgnoreCase("CouchOn")) names.add(n);
                 }
                 if (names.isEmpty()) { Toast.makeText(a, R.string.pn_now_none, Toast.LENGTH_LONG).show(); return; }
                 new AlertDialog.Builder(a).setTitle(a.getString(R.string.pn_now_tile, pc.name))

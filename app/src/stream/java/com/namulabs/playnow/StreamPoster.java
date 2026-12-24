@@ -86,7 +86,7 @@ final class StreamPoster extends View {
             c.drawRoundRect(box, rad, rad, fill);
         } else {
             boolean desk = "desktop".equalsIgnoreCase(tile.title);
-            int a = desk ? 0xFFE84A9A : mix(tile.color, 0xFF20222C, 0.35f), b = desk ? 0xFF7B3DD0 : mix(tile.color, 0xFF20222C, 0.72f);
+            int a = desk ? 0xFFB62779 : mix(tile.color, 0xFF20222C, 0.35f), b = desk ? 0xFF7B3DD0 : mix(tile.color, 0xFF20222C, 0.72f);
             fill.setColor(Color.BLACK);
             fill.setShader(new LinearGradient(box.left, box.top, box.right, box.bottom, a, b, Shader.TileMode.CLAMP));
             c.drawRoundRect(box, rad, rad, fill);

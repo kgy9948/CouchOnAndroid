@@ -374,7 +374,7 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
         if (saver != null) saver.wake();
         getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         super.onPause();
-        Orient.ownPaused(this);   // other apps get the user's own rotation back (not PlayNow's own settings screens)
+        Orient.ownPaused(this);   // other apps get the user's own rotation back (not CouchOn's own settings screens)
         resumed = false;
         catalog.stream.stop();
         main.removeCallbacks(ticker);

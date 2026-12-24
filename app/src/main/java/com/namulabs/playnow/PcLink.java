@@ -29,6 +29,7 @@ public final class PcLink {
     /** Feature level of this app (0.2.3 = 4). PlayNow Host 0.1.4 is level 4 too. */
     public static final int COMPAT = 4;
     public static final String[] TARGETS = {"playnow", "steam", "xbox", "desktop"};
+    /** The PC app is listed as "PlayNow" (kept when it became CouchOn); "CouchOn" is accepted too. */
     static final String[] APP_NAMES = {"PlayNow", "Steam Big Picture", "Xbox", "Desktop"};
 
     private PcLink() {}
@@ -175,6 +176,7 @@ public final class PcLink {
         JSONArray t = hello != null ? hello.optJSONArray("targets") : null;
         for (int i = 0; i < TARGETS.length; i++) {
             app[i] = find(apps, APP_NAMES[i]);
+            if (app[i] == null && i == 0) app[i] = find(apps, "CouchOn");
             ok[i] = app[i] != null;
             why[i] = ok[i] ? "" : a.getString(i == 2 ? R.string.pn_target_need_host : R.string.pn_target_missing);
             if (t != null) for (int k = 0; k < t.length(); k++) {

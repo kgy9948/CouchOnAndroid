@@ -221,7 +221,7 @@ public class SettingsActivity extends SettingsBase {
 
         header(R.string.pn_set_about);
         note(getString(Edition.HOME ? R.string.pn_about_text : R.string.pn_about_text_app) + "\n\n" + Edition.NAME + "  v" + BuildConfig.VERSION_NAME);
-        link(R.string.pn_set_about, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kgy9948/PlayNowAndroid")));
+        link(R.string.pn_set_about, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kgy9948/CouchOnAndroid")));
     }
 
     /** Second screen · TV (Duo) */

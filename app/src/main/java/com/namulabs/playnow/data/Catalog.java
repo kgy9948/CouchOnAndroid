@@ -157,7 +157,7 @@ public final class Catalog implements StreamSource.Listener {
             boolean paired = d.pairState == PairingManager.PairState.PAIRED;
             pc.subtitle = !pc.online ? ctx.getString(R.string.pn_pc_offline) : !paired ? ctx.getString(R.string.pn_pc_unpaired) : ctx.getString(R.string.pn_pc_online);
             if (pc.online) { String way = com.namulabs.playnow.p2p.P2pUi.pathShort(ctx, d); if (way != null) pc.subtitle += " · " + way; }
-            if (d.playNowHost) pc.badge = "PlayNow";
+            if (d.playNowHost) pc.badge = "StreamOn";
             pc.lastUsed = library.lastUsed(pc.id);
             pcTiles.add(pc);
             byId.put(pc.id, pc);
@@ -201,7 +201,7 @@ public final class Catalog implements StreamSource.Listener {
                     Tile t = new Tile(Tile.Kind.STREAM_APP, "sapp:" + d.uuid + ":" + target.getAppId(), ctx.getString(R.string.pn_play_on_pc, d.name));
                     t.pc = d;
                     t.nvApp = target;
-                    t.badge = "PlayNow";
+                    t.badge = "CouchOn";
                     t.subtitle = ctx.getString(R.string.pn_playnow_pc);
                     playOnPc.add(t);
                 }

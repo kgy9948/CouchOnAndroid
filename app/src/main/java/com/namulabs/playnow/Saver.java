@@ -164,9 +164,9 @@ public class Saver extends View {
         float sec = k.get(Calendar.SECOND), min = k.get(Calendar.MINUTE) + sec / 60f, hr = k.get(Calendar.HOUR) + min / 60f;
         hand(c, cx, cy, hr / 12f, r * 0.5f, 7 * dp, Color.WHITE);
         hand(c, cx, cy, min / 60f, r * 0.75f, 4 * dp, Color.WHITE);
-        hand(c, cx, cy, sec / 60f, r * 0.85f, 2 * dp, 0xFFFF5FA2);
+        hand(c, cx, cy, sec / 60f, r * 0.85f, 2 * dp, 0xFFE06DAF);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0xFFFF5FA2);
+        p.setColor(0xFFE06DAF);
         c.drawCircle(cx, cy, 6 * dp, p);
         text(c, date(), cx, cy + r + 40 * dp, 18 * dp, 0xFFAAAAAA, Typeface.DEFAULT);
     }
@@ -206,7 +206,7 @@ public class Saver extends View {
             float x = ox + cw * (idx % 7 + 0.5f), y = oy + ch * (idx / 7 + 1);
             if (d == today) {
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(0xFFFF5FA2);
+                p.setColor(0xFFE06DAF);
                 c.drawCircle(x, y - m * 0.012f, cw * 0.42f, p);
             }
             text(c, String.valueOf(d), x, y, m * 0.032f, d == today ? Color.WHITE : 0xFFCCCCCC, Typeface.DEFAULT);
@@ -234,7 +234,7 @@ public class Saver extends View {
             case "digital": return c.getString(com.limelight.R.string.pn_saver_digital);
             case "standby": return c.getString(com.limelight.R.string.pn_saver_standby);
             case "bounce": return c.getString(com.limelight.R.string.pn_saver_bounce);
-            default: return "PlayNow";
+            default: return "CouchOn";
         }
     }
 }

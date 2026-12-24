@@ -11,11 +11,11 @@ android {
         minSdk 21
         targetSdk 34
 
-        versionName "0.10.0"
+        versionName "0.11.0"
         // Each edition sets its own versionCode (see productFlavors › edition):
         // 0.10.0 = 31 / 32 / 33 / 34 (compact / alltimes / duo / stream).
         // Next release: add 4 to each, so they never collide and always rise.
-        versionCode = 33
+        versionCode = 37
 
         // Generate native debug symbols to allow Google Play to symbolicate our native crashes
         ndk.debugSymbolLevel = 'FULL'
@@ -59,7 +59,7 @@ android {
 
             resValue "string",
                     "obtainium_app_url",
-                    "https://github.com/kgy9948/PlayNowAndroid/releases"
+                    "https://github.com/kgy9948/CouchOnAndroid/releases"
 
             applicationId "com.namulabs.playnow"
             dimension "root"
@@ -71,54 +71,54 @@ android {
         compact {
             dimension "edition"
             applicationIdSuffix ".compact"
-            versionCode = 31
+            versionCode = 35
             buildConfigField "String", "EDITION", "\"compact\""
-            buildConfigField "String", "EDITION_NAME", "\"PlayNow Compact\""
+            buildConfigField "String", "EDITION_NAME", "\"CouchOn Compact\""
             buildConfigField "boolean", "EDITION_HOME", "false"
             buildConfigField "boolean", "EDITION_DUAL", "false"
             buildConfigField "boolean", "EDITION_STREAM", "false"
-            resValue "string", "edition_label", "PlayNow Compact"
-            resValue "string", "edition_label_debug", "PlayNow Compact (Debug)"
+            resValue "string", "edition_label", "CouchOn Compact"
+            resValue "string", "edition_label_debug", "CouchOn Compact (Debug)"
         }
         // AllTimes: Compact + the home launcher (no second screen). Package com.namulabs.playnow.alltimes
         alltimes {
             dimension "edition"
             applicationIdSuffix ".alltimes"
-            versionCode = 32
+            versionCode = 36
             buildConfigField "String", "EDITION", "\"alltimes\""
-            buildConfigField "String", "EDITION_NAME", "\"PlayNow AllTimes\""
+            buildConfigField "String", "EDITION_NAME", "\"CouchOn AllTimes\""
             buildConfigField "boolean", "EDITION_HOME", "true"
             buildConfigField "boolean", "EDITION_DUAL", "false"
             buildConfigField "boolean", "EDITION_STREAM", "false"
-            resValue "string", "edition_label", "PlayNow AllTimes"
-            resValue "string", "edition_label_debug", "PlayNow AllTimes (Debug)"
+            resValue "string", "edition_label", "CouchOn AllTimes"
+            resValue "string", "edition_label_debug", "CouchOn AllTimes (Debug)"
         }
         // Duo: everything, incl. second screen / TV / external display. Keeps the original package
         // com.namulabs.playnow, so 0.8.0 and older installs update to it.
         duo {
             dimension "edition"
-            versionCode = 33
+            versionCode = 37
             buildConfigField "String", "EDITION", "\"duo\""
-            buildConfigField "String", "EDITION_NAME", "\"PlayNow Duo\""
+            buildConfigField "String", "EDITION_NAME", "\"CouchOn Duo\""
             buildConfigField "boolean", "EDITION_HOME", "true"
             buildConfigField "boolean", "EDITION_DUAL", "true"
             buildConfigField "boolean", "EDITION_STREAM", "false"
-            resValue "string", "edition_label", "PlayNow Duo"
-            resValue "string", "edition_label_debug", "PlayNow Duo (Debug)"
+            resValue "string", "edition_label", "CouchOn Duo"
+            resValue "string", "edition_label_debug", "CouchOn Duo (Debug)"
         }
         // Stream: only the streaming player (PC list, app list, stream settings), no game library or launcher.
         // Its own screens live in src/stream. Package com.namulabs.playnow.stream
         stream {
             dimension "edition"
             applicationIdSuffix ".stream"
-            versionCode = 34
+            versionCode = 38
             buildConfigField "String", "EDITION", "\"stream\""
-            buildConfigField "String", "EDITION_NAME", "\"PlayNow Stream\""
+            buildConfigField "String", "EDITION_NAME", "\"CouchOn Stream\""
             buildConfigField "boolean", "EDITION_HOME", "false"
             buildConfigField "boolean", "EDITION_DUAL", "false"
             buildConfigField "boolean", "EDITION_STREAM", "true"
-            resValue "string", "edition_label", "PlayNow Stream"
-            resValue "string", "edition_label_debug", "PlayNow Stream (Debug)"
+            resValue "string", "edition_label", "CouchOn Stream"
+            resValue "string", "edition_label_debug", "CouchOn Stream (Debug)"
         }
     }
 
@@ -157,7 +157,7 @@ android {
         debug {
             applicationIdSuffix ".debug"
             resValue "string", "app_label", "@string/edition_label_debug"
-            resValue "string", "app_label_root", "PlayNow (Root, Debug)"
+            resValue "string", "app_label_root", "CouchOn (Root, Debug)"
             resValue "string", "app_label_game", "@string/edition_label_debug"
 
             minifyEnabled true
@@ -166,7 +166,7 @@ android {
         release {
             // PlayNow uses its own application ID (com.namulabs.playnow), as Moonlight/Artemis ask of forks.
             resValue "string", "app_label", "@string/edition_label"
-            resValue "string", "app_label_root", "PlayNow (Root)"
+            resValue "string", "app_label_root", "CouchOn (Root)"
             resValue "string", "app_label_game", "@string/edition_label"
 
             minifyEnabled true

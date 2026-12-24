@@ -73,7 +73,7 @@ final class StreamPcCard extends LinearLayout {
         name.setEllipsize(TextUtils.TruncateAt.END);
         badge = StreamUi.text(c, pal, 11, pal.accent);
         badge.setTypeface(pal.title);
-        badge.setText("PlayNow");
+        badge.setText("StreamOn");
         badge.setPadding(StreamUi.px(c, 8), StreamUi.px(c, 4), StreamUi.px(c, 8), StreamUi.px(c, 4));
         badge.setBackground(StreamUi.round(c, Palette.alpha(pal.accent, pal.dark ? 0.18f : 0.10f), 8));
         first.addView(name, new LayoutParams(0, -2, 1));
@@ -178,7 +178,7 @@ final class StreamPcCard extends LinearLayout {
         if (!l.equals(look)) {
             look = l;
             dotBg.setColor(on ? (paired ? (pal.dark ? GREEN_DARK : GREEN_LIGHT) : (pal.dark ? AMBER_DARK : AMBER_LIGHT)) : waking ? (pal.dark ? AMBER_DARK : AMBER_LIGHT) : GREY);
-            tileBg.setColors(on ? new int[]{0xFFE84A9A, 0xFF8A3FD1} : new int[]{pal.card2, pal.card2});
+            tileBg.setColors(on ? new int[]{0xFFB62779, 0xFFE06DAF} : new int[]{pal.card2, pal.card2});
             monitor.setColor(on ? 0xFFFFFFFF : pal.sub);
         }
         setContentDescription(name.getText() + ", " + s);

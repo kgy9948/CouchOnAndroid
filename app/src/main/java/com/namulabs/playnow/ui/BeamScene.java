@@ -59,7 +59,7 @@ public final class BeamScene {
         r.set(mx - u * 1.4f, my - u * 0.92f, mx + u * 1.4f, my + u * 0.8f);
         p.setStyle(Paint.Style.FILL);
         p.setColor(Color.BLACK);
-        p.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, 0xFFE84A9A, 0xFF8A3FD1, Shader.TileMode.CLAMP));
+        p.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, 0xFFB62779, 0xFFE06DAF, Shader.TileMode.CLAMP));
         p.setAlpha(Math.round(255 * mon));
         c.drawRoundRect(r, u * 0.26f, u * 0.26f, p);
         p.setShader(null);
@@ -80,7 +80,7 @@ public final class BeamScene {
         c.drawRoundRect(r, u * 0.24f, u * 0.24f, p);
         if (lit > 0) {
             p.setColor(Color.BLACK);
-            p.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, 0xFFE84A9A, 0xFF8A3FD1, Shader.TileMode.CLAMP));
+            p.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, 0xFFB62779, 0xFFE06DAF, Shader.TileMode.CLAMP));
             p.setAlpha(Math.round(255 * lit));
             c.drawRoundRect(r, u * 0.24f, u * 0.24f, p);
             p.setShader(null);

@@ -106,7 +106,7 @@ public class SetupActivity extends SettingsBase {
                 note(getString(R.string.pn_setup_pc_note));
                 row(getString(R.string.pn_setup_pc_find), null, v -> { prefs.setupOpenStream(true); finishSetup(); });
                 row(getString(R.string.pn_setup_pc_manual), null, v -> AddPcSheet.show(this, null, d -> android.widget.Toast.makeText(this, R.string.pn_addpc_added, android.widget.Toast.LENGTH_SHORT).show()));
-                link(R.string.pn_setup_pc_get, new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/kgy9948/PlayNow/releases")));
+                link(R.string.pn_setup_pc_get, new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/kgy9948/CouchOn/releases")));
                 toggle(R.string.pn_now_toggle, prefs::nowControl, prefs::nowControl);
                 break;
             case 6:

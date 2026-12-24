@@ -143,6 +143,7 @@ public class BootView extends View {
     }
 
     private BeamScene beam;
+    private android.graphics.drawable.Drawable icon;
 
     // PlayNow Stream: monitor → beam of light → phone lights up → wordmark
     private void drawBeam(Canvas c, float cx, float cy, float u) {
@@ -152,13 +153,13 @@ public class BootView extends View {
         float a = seg(0.5f, 0.78f);
         word.setTextSize(u * 0.82f);
         word.setColor(Palette.alpha(pal.text, a));
-        c.drawText("PlayNow Stream", cx, cy + u * 2.1f + (1f - a) * u * 0.4f, word);
+        c.drawText("CouchOn Stream", cx, cy + u * 2.1f + (1f - a) * u * 0.4f, word);
     }
 
     private void wordmark(Canvas c, float x, float y, float size, float a, int color) {
         word.setTextSize(size);
         word.setColor(Palette.alpha(color, Math.max(0f, Math.min(1f, a))));
-        c.drawText("PlayNow", x, y, word);
+        c.drawText("CouchOn", x, y, word);
     }
 
     private void playMark(Canvas c, float cx, float cy, float s, int color) {
@@ -172,7 +173,7 @@ public class BootView extends View {
         c.drawPath(path, p);
     }
 
-    // PlayNow: dot bloom → two rings → play mark → wordmark
+    // CouchOn: the app icon grows → two rings → wordmark
     private void drawPlayNow(Canvas c, float w, float h, float cx, float cy, float u) {
         c.drawColor(pal.bg);
         float dotY = cy - u * 0.6f;
@@ -186,13 +187,10 @@ public class BootView extends View {
             c.drawCircle(cx, dotY, u * (1.1f + k * 3.2f), p);
         }
         if (grow > 0) {
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(Color.BLACK);
-            p.setShader(new LinearGradient(cx - u, dotY - u, cx + u, dotY + u, pal.accent, pal.accent2, Shader.TileMode.CLAMP));
-            c.drawCircle(cx, dotY, u * 1.1f * grow, p);
-            p.setShader(null);
-            float m = seg(0.3f, 0.5f);
-            if (m > 0) playMark(c, cx + u * 0.08f, dotY, u * 0.9f * back(m), Color.WHITE);
+            if (icon == null) icon = getContext().getApplicationInfo().loadIcon(getContext().getPackageManager());
+            int r = Math.round(u * 1.35f * grow);
+            icon.setBounds(Math.round(cx) - r, Math.round(dotY) - r, Math.round(cx) + r, Math.round(dotY) + r);
+            icon.draw(c);
         }
         float a = seg(0.45f, 0.75f);
         wordmark(c, cx, dotY + u * 2.4f + (1f - a) * u * 0.5f, u * 0.9f, a, pal.text);

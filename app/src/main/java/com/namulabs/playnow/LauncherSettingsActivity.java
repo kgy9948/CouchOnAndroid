@@ -236,7 +236,7 @@ public class LauncherSettingsActivity extends SettingsBase {
                     while ((n = is.read(b)) > 0) sb.append(new String(b, 0, n, StandardCharsets.UTF_8));
                 }
                 JSONObject o = new JSONObject(sb.toString());
-                if (o.optInt("playnow_launcher") != 1) throw new Exception("not a PlayNow launcher backup");
+                if (o.optInt("playnow_launcher") != 1) throw new Exception("not a CouchOn launcher backup");
                 JSONObject p = o.getJSONObject("prefs");
                 SharedPreferences.Editor ed = getSharedPreferences("playnow_launcher", MODE_PRIVATE).edit();
                 for (Iterator<String> it = p.keys(); it.hasNext(); ) {

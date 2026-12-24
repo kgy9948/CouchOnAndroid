@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PlayNowAllTimes launcher glyph (PlayNow edition icon, unified NAMU.LABS style: kgy9948.github.io/branding/namu_icons.py) -->
+<!-- namu/make.py 가 만든 파일 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-  <group android:pivotX="54" android:pivotY="54" android:scaleX="0.88" android:scaleY="0.88">
-    <path android:pathData="M34,40L54,26L74,40" android:strokeColor="#FFFFFF" android:strokeWidth="6"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M38,46h32a11,11 0 0,1 11,11v8a11,11 0 0,1 -11,11h-32a11,11 0 0,1 -11,-11v-8a11,11 0 0,1 11,-11z" android:strokeColor="#FFFFFF" android:strokeWidth="6"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M40,56v10M35,61h10" android:strokeColor="#FFFFFF" android:strokeWidth="6"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M62,54.5l10,6.5l-10,6.5z" android:fillColor="#FFFFFF" />
+  <group android:pivotX="54" android:pivotY="54" android:scaleX="1.000" android:scaleY="1.000">
+    <group android:translateX="1.1" android:translateY="1.9">
+    <path android:fillType="evenOdd" android:fillColor="#5A133C" android:fillAlpha="0.38" android:pathData="M28,60C28,57 30,55 33,55L33,55C36,55 38,57 38,60L38,63C38,64.2 38.8,65 40,65L68,65C69.2,65 70,64.2 70,63L70,60C70,57 72,55 75,55L75,55C78,55 80,57 80,60L80,70C80,73 78,75 75,75L33,75C30,75 28,73 28,70Z" />
+    <path android:fillType="evenOdd" android:fillColor="#5A133C" android:fillAlpha="0.38" android:pathData="M33,75.5L39,75.5C39,75.5 39,75.5 39,75.5L39,78C39,79.38 37.88,80.5 36.5,80.5L35.5,80.5C34.12,80.5 33,79.38 33,78L33,75.5C33,75.5 33,75.5 33,75.5Z" />
+    <path android:fillType="evenOdd" android:fillColor="#5A133C" android:fillAlpha="0.38" android:pathData="M69,75.5L75,75.5C75,75.5 75,75.5 75,75.5L75,78C75,79.38 73.88,80.5 72.5,80.5L71.5,80.5C70.12,80.5 69,79.38 69,78L69,75.5C69,75.5 69,75.5 69,75.5Z" />
+    <path android:fillType="evenOdd" android:fillColor="#5A133C" android:fillAlpha="0.38" android:pathData="M51.52,26.69C53.01,25.67 54.99,25.67 56.48,26.69L76.52,40.31C78.01,41.33 78.36,43.01 77.39,44.53L77.11,44.97C76.14,46.49 74.51,46.83 73.01,45.82L56.49,34.68C54.99,33.67 53.01,33.67 51.51,34.68L34.99,45.82C33.49,46.83 31.86,46.49 30.89,44.97L30.61,44.53C29.64,43.01 29.99,41.33 31.48,40.31Z" />
+    <path android:fillType="evenOdd" android:fillColor="#5A133C" android:fillAlpha="0.38" android:pathData="M46.35,44.92C46.35,42.87 47.55,42.16 49.34,43.16L60.46,49.34C62.25,50.34 62.25,51.66 60.46,52.66L49.34,58.84C47.55,59.84 46.35,59.13 46.35,57.08Z" />
+    </group>
+    <path android:fillType="evenOdd" android:fillColor="#FFF9EC" android:pathData="M28,60C28,57 30,55 33,55L33,55C36,55 38,57 38,60L38,63C38,64.2 38.8,65 40,65L68,65C69.2,65 70,64.2 70,63L70,60C70,57 72,55 75,55L75,55C78,55 80,57 80,60L80,70C80,73 78,75 75,75L33,75C30,75 28,73 28,70Z" />
+    <path android:fillType="evenOdd" android:fillColor="#FFF9EC" android:pathData="M33,75.5L39,75.5C39,75.5 39,75.5 39,75.5L39,78C39,79.38 37.88,80.5 36.5,80.5L35.5,80.5C34.12,80.5 33,79.38 33,78L33,75.5C33,75.5 33,75.5 33,75.5Z" />
+    <path android:fillType="evenOdd" android:fillColor="#FFF9EC" android:pathData="M69,75.5L75,75.5C75,75.5 75,75.5 75,75.5L75,78C75,79.38 73.88,80.5 72.5,80.5L71.5,80.5C70.12,80.5 69,79.38 69,78L69,75.5C69,75.5 69,75.5 69,75.5Z" />
+    <path android:fillType="evenOdd" android:fillColor="#FFF9EC" android:pathData="M51.52,26.69C53.01,25.67 54.99,25.67 56.48,26.69L76.52,40.31C78.01,41.33 78.36,43.01 77.39,44.53L77.11,44.97C76.14,46.49 74.51,46.83 73.01,45.82L56.49,34.68C54.99,33.67 53.01,33.67 51.51,34.68L34.99,45.82C33.49,46.83 31.86,46.49 30.89,44.97L30.61,44.53C29.64,43.01 29.99,41.33 31.48,40.31Z" />
+    <path android:fillType="evenOdd" android:fillColor="#FFCB3D" android:pathData="M46.35,44.92C46.35,42.87 47.55,42.16 49.34,43.16L60.46,49.34C62.25,50.34 62.25,51.66 60.46,52.66L49.34,58.84C47.55,59.84 46.35,59.13 46.35,57.08Z" />
   </group>
 </vector>

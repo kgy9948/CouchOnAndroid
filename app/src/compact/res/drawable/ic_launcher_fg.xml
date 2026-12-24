@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PlayNowCompact launcher glyph (PlayNow edition icon, unified NAMU.LABS style: kgy9948.github.io/branding/namu_icons.py) -->
+<!-- namu/make.py 가 만든 파일 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-  <group android:pivotX="54" android:pivotY="54" android:scaleX="0.88" android:scaleY="0.88">
-    <path android:pathData="M38,38h32a11,11 0 0,1 11,11v10a11,11 0 0,1 -11,11h-32a11,11 0 0,1 -11,-11v-10a11,11 0 0,1 11,-11z" android:strokeColor="#FFFFFF" android:strokeWidth="6"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M40,49v10M35,54h10" android:strokeColor="#FFFFFF" android:strokeWidth="6"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M61.5,54a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0z" android:fillColor="#FFFFFF" />
+  <group android:pivotX="54" android:pivotY="54" android:scaleX="1.000" android:scaleY="1.000">
+    <group android:translateX="1.1" android:translateY="1.9">
+    <path android:fillType="evenOdd" android:fillColor="#5A133C" android:fillAlpha="0.38" android:pathData="M28,60C28,57 30,55 33,55L33,55C36,55 38,57 38,60L38,63C38,64.2 38.8,65 40,65L68,65C69.2,65 70,64.2 70,63L70,60C70,57 72,55 75,55L75,55C78,55 80,57 80,60L80,70C80,73 78,75 75,75L33,75C30,75 28,73 28,70Z" />
+    <path android:fillType="evenOdd" android:fillColor="#5A133C" android:fillAlpha="0.38" android:pathData="M33,75.5L39,75.5C39,75.5 39,75.5 39,75.5L39,78C39,79.38 37.88,80.5 36.5,80.5L35.5,80.5C34.12,80.5 33,79.38 33,78L33,75.5C33,75.5 33,75.5 33,75.5Z" />
+    <path android:fillType="evenOdd" android:fillColor="#5A133C" android:fillAlpha="0.38" android:pathData="M69,75.5L75,75.5C75,75.5 75,75.5 75,75.5L75,78C75,79.38 73.88,80.5 72.5,80.5L71.5,80.5C70.12,80.5 69,79.38 69,78L69,75.5C69,75.5 69,75.5 69,75.5Z" />
+    <path android:fillType="evenOdd" android:fillColor="#5A133C" android:fillAlpha="0.38" android:pathData="M44.6,40.32C44.6,37.73 46.11,36.84 48.38,38.1L62.42,45.9C64.69,47.16 64.69,48.84 62.42,50.1L48.38,57.9C46.11,59.16 44.6,58.27 44.6,55.68Z" />
+    </group>
+    <path android:fillType="evenOdd" android:fillColor="#FFF9EC" android:pathData="M28,60C28,57 30,55 33,55L33,55C36,55 38,57 38,60L38,63C38,64.2 38.8,65 40,65L68,65C69.2,65 70,64.2 70,63L70,60C70,57 72,55 75,55L75,55C78,55 80,57 80,60L80,70C80,73 78,75 75,75L33,75C30,75 28,73 28,70Z" />
+    <path android:fillType="evenOdd" android:fillColor="#FFF9EC" android:pathData="M33,75.5L39,75.5C39,75.5 39,75.5 39,75.5L39,78C39,79.38 37.88,80.5 36.5,80.5L35.5,80.5C34.12,80.5 33,79.38 33,78L33,75.5C33,75.5 33,75.5 33,75.5Z" />
+    <path android:fillType="evenOdd" android:fillColor="#FFF9EC" android:pathData="M69,75.5L75,75.5C75,75.5 75,75.5 75,75.5L75,78C75,79.38 73.88,80.5 72.5,80.5L71.5,80.5C70.12,80.5 69,79.38 69,78L69,75.5C69,75.5 69,75.5 69,75.5Z" />
+    <path android:fillType="evenOdd" android:fillColor="#FFCB3D" android:pathData="M44.6,40.32C44.6,37.73 46.11,36.84 48.38,38.1L62.42,45.9C64.69,47.16 64.69,48.84 62.42,50.1L48.38,57.9C46.11,59.16 44.6,58.27 44.6,55.68Z" />
   </group>
 </vector>

@@ -57,7 +57,7 @@ import java.util.Set;
  */
 public class StreamHomeActivity extends Activity implements StreamPcs.Ui, StreamPcCard.Actions {
     /** Address of the PC app and the other PlayNow downloads (shown on the empty screen) */
-    static final String SITE = "https://kgy9948.github.io/PlayNowStream/";
+    static final String SITE = "https://kgy9948.github.io/CouchOnStream/";
     private static final String STATE_PC = "open_pc";
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -438,7 +438,7 @@ public class StreamHomeActivity extends Activity implements StreamPcs.Ui, Stream
         ComputerDetails.AddressTuple at = pc.activeAddress != null ? pc.activeAddress : pc.localAddress != null ? pc.localAddress : pc.manualAddress;
         if (at != null) line(b, R.string.st_d_address, at.toString());
         if (on || pc.serverCert != null) line(b, R.string.st_d_paired, getString(StreamPcs.paired(pc) || !on ? R.string.st_yes : R.string.st_no));
-        if (on) line(b, R.string.st_d_host, pc.playNowHost ? "PlayNow Host" : getString(R.string.st_d_host_other));
+        if (on) line(b, R.string.st_d_host, pc.playNowHost ? "StreamOn" : getString(R.string.st_d_host_other));
         NvApp run = on ? pcs.running(pc) : null;
         if (run != null) line(b, R.string.st_d_running, StreamPcs.nameOf(run).isEmpty() ? getString(R.string.st_yes) : StreamPcs.nameOf(run));
         int n = tiles(pc).size();
