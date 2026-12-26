@@ -54,6 +54,13 @@ public class BootView extends View {
         }
     }
 
+    /** Still on top of this activity (notices wait for its end). */
+    public static boolean showing(Activity a) {
+        ViewGroup d = (ViewGroup) a.getWindow().getDecorView();
+        for (int i = d.getChildCount() - 1; i >= 0; i--) if (d.getChildAt(i) instanceof BootView) return true;
+        return false;
+    }
+
     /** Plays once per app start (unless {@code force}) on top of the activity. */
     public static void play(Activity a, String skin, Palette pal, boolean force) {
         if (!force && shownThisProcess) return;

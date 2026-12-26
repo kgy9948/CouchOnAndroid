@@ -11,11 +11,11 @@ android {
         minSdk 21
         targetSdk 34
 
-        versionName "0.11.0"
+        versionName "0.11.1"
         // Each edition sets its own versionCode (see productFlavors › edition):
         // 0.10.0 = 31 / 32 / 33 / 34 (compact / alltimes / duo / stream).
         // Next release: add 4 to each, so they never collide and always rise.
-        versionCode = 37
+        versionCode = 41
 
         // Generate native debug symbols to allow Google Play to symbolicate our native crashes
         ndk.debugSymbolLevel = 'FULL'
@@ -71,7 +71,7 @@ android {
         compact {
             dimension "edition"
             applicationIdSuffix ".compact"
-            versionCode = 35
+            versionCode = 39
             buildConfigField "String", "EDITION", "\"compact\""
             buildConfigField "String", "EDITION_NAME", "\"CouchOn Compact\""
             buildConfigField "boolean", "EDITION_HOME", "false"
@@ -84,7 +84,7 @@ android {
         alltimes {
             dimension "edition"
             applicationIdSuffix ".alltimes"
-            versionCode = 36
+            versionCode = 40
             buildConfigField "String", "EDITION", "\"alltimes\""
             buildConfigField "String", "EDITION_NAME", "\"CouchOn AllTimes\""
             buildConfigField "boolean", "EDITION_HOME", "true"
@@ -97,7 +97,7 @@ android {
         // com.namulabs.playnow, so 0.8.0 and older installs update to it.
         duo {
             dimension "edition"
-            versionCode = 37
+            versionCode = 41
             buildConfigField "String", "EDITION", "\"duo\""
             buildConfigField "String", "EDITION_NAME", "\"CouchOn Duo\""
             buildConfigField "boolean", "EDITION_HOME", "true"
@@ -111,7 +111,7 @@ android {
         stream {
             dimension "edition"
             applicationIdSuffix ".stream"
-            versionCode = 38
+            versionCode = 42
             buildConfigField "String", "EDITION", "\"stream\""
             buildConfigField "String", "EDITION_NAME", "\"CouchOn Stream\""
             buildConfigField "boolean", "EDITION_HOME", "false"

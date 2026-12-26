@@ -67,6 +67,8 @@ public class StreamOptionsActivity extends SettingsBase {
         row(getString(R.string.pn_upd_check), () -> updStatus, v -> checkUpdate());
         toggle(R.string.pn_upd_auto, () -> Updater.auto(this), v -> Updater.auto(this, v));
         toggle(R.string.pn_upd_previews, () -> Updater.previews(this), v -> Updater.previews(this, v));
+        row(getString(R.string.pn_warn_again), null, v -> FreeDroidWarn.again(this, () -> pal));
+        note(getString(R.string.pn_warn_credit));
 
         header(R.string.st_o_about);
         note(getString(R.string.st_about) + "\n\n" + Edition.NAME + "  v" + BuildConfig.VERSION_NAME);

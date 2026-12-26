@@ -3,6 +3,14 @@
 이전 버전(0.7.1 까지)의 변경 내역은 [GitHub Releases](https://github.com/kgy9948/PlayNowAndroid/releases) 에 있습니다.
 Earlier versions (up to 0.7.1) are described in [GitHub Releases](https://github.com/kgy9948/PlayNowAndroid/releases).
 
+## 0.11.1
+
+### 안내
+- 앱을 켜면 Google 의 'Android 개발자 확인' 제도를 알려 주는 안내가 나옵니다. 이번만 닫기 · 다음 업데이트까지 닫기 · 평생 보지 않기 중에서 고르고, 설정에서 다시 볼 수 있습니다. 홈 버튼으로 돌아올 때나 게임 · 스트리밍 중에는 나오지 않습니다
+
+### Notice
+- A notice about Google's Android developer verification appears when the app opens. Close it once, until the next update or for good; Settings can bring it back. It never appears for the Home button, in games or while streaming
+
 ## 0.11.0
 
 ### 새 이름: CouchOn

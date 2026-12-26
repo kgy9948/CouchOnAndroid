@@ -194,6 +194,8 @@ public class SettingsActivity extends SettingsBase {
         toggle(R.string.pn_upd_reopen, () -> AfterUpdate.on(this), v -> AfterUpdate.setOn(this, v));
         toggle(R.string.pn_upd_previews, () -> Updater.previews(this), v -> Updater.previews(this, v));
         link(R.string.pn_upd_all, new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + Updater.REPO + "/releases")));
+        row(getString(R.string.pn_warn_again), null, v -> FreeDroidWarn.again(this, () -> pal));
+        note(getString(R.string.pn_warn_credit));
 
         // ── 실험실 ──
         header(R.string.pn_labs);

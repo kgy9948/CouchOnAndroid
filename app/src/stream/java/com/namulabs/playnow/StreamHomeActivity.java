@@ -146,10 +146,11 @@ public class StreamHomeActivity extends Activity implements StreamPcs.Ui, Stream
         showHints();
         main.postDelayed(() -> { settled = true; changed(); }, 1200);
         if (state == null && prefs.setupDone() && prefs.bootAnim()) BootView.play(this, Prefs.SKIN_PLAYNOW, pal, false);
+        FreeDroidWarn.attach(this, state, () -> pal, () -> prefs.setupDone() && !BootView.showing(this));
         handle(getIntent());
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); FreeDroidWarn.newIntent(this, i); setIntent(i); handle(i); }
 
     /** playnow://p2p?c=CODE · a shortcut or Moonlight screen that asks for one PC's apps · an art:// one-time pairing link */
     private void handle(Intent i) {

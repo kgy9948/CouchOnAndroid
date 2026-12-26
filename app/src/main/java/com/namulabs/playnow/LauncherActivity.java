@@ -167,6 +167,8 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
             openingOwn = true;
             main.postDelayed(() -> { if (!isFinishing()) startActivity(new Intent(this, SetupActivity.class)); }, prefs.bootAnim() ? 2300 : 0);
         }
+        // the notice about Android developer verification: only when opened with the app icon, never with the Home button
+        FreeDroidWarn.attach(this, state, () -> skin.palette(), () -> prefs.setupDone() && !openingOwn && !quickMenu.showing() && !com.namulabs.playnow.ui.BootView.showing(this));
         catalog.start();
         if (Edition.DUAL) {   // second screen / TV: Duo only
             displays = (DisplayManager) getSystemService(DISPLAY_SERVICE);
@@ -397,6 +399,9 @@ public class LauncherActivity extends Activity implements Skin.Host, Catalog.Lis
     // ── Home button ──
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        // Home button or the floating button: the notice waits for the next start with the icon. A plain intent is only our own
+        // BootReceiver (Android 15+ also calls it at the first start after installing), it must not take the notice away.
+        if (intent.getAction() != null || intent.getBooleanExtra(Bubble.EXTRA_QUICK, false)) FreeDroidWarn.newIntent(this, intent);
         if (!Edition.HOME && intent.hasCategory(Intent.CATEGORY_HOME)) return;   // not a home app (Compact)
         if (intent.getBooleanExtra(Bubble.EXTRA_QUICK, false)) { main.post(this::openQuickMenu); return; }   // from the floating button
         if (!Intent.ACTION_MAIN.equals(intent.getAction()) || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
